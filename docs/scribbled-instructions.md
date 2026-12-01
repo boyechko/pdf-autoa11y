@@ -56,7 +56,7 @@ regardless of nesting depth.
 |---|---|---|
 | `!ADD_CHILDREN Lbl[], LBody[]` | `LI[]` | `LI[Lbl[], LBody[]]` |
 | `!ADD_CHILDREN Lbl[1], LBody[2..]` | `LI[MCR₁, MCR₂, MCR₃]` | `LI[Lbl[MCR₁], LBody[MCR₂, MCR₃]]` |
-| `!ADD_CHILDREN Lbl[1], Note[], LBody[2..]` | `LI[MCR₁, MCR₂]` | `LI[Lbl[MCR₁], Note[], LBody[MCR₂]]` |
+| `!ADD_CHILDREN Lbl[1], LBody[2..]` | `LI[MCR₁, MCR₂, P[MCR₃]]` | `LI[Lbl[MCR₁], LBody[MCR₂, P[MCR₃]]]` |
 | `!ADD_CHILDREN TD[Caption[]]` | `TR[]` | `TR[TD[Caption[]]]` |
 | `!ADD_CHILDREN LI[LBody[1]], LI[LBody[2]], LI[LBody[3]]` | `L[MCR₁, MCR₂, MCR₃]` | `L[LI[LBody[MCR₁]], LI[LBody[MCR₂]], LI[LBody[MCR₃]]]` |
 
