@@ -260,6 +260,54 @@ class AddChildInstructionTest extends PdfTestBase {
     }
 
     @Test
+    void addChildRejectsSpecsNotSeparatedByComma() throws Exception {
+        try (PdfDocument pdfDoc = new PdfDocument(new PdfWriter(testOutputStream()))) {
+            PdfStructTreeRoot root = new PdfStructTreeRoot(pdfDoc);
+            PdfStructElem l = new PdfStructElem(pdfDoc, PdfName.L);
+            root.addKid(l);
+
+            DocContext ctx = new DocContext(pdfDoc);
+            for (String template : new String[] {"LI[]x5", "LI[]LI[]", "LI[LBody[]Lbl[]]"}) {
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () ->
+                                new ScribbledInstructionFix(l, "!ADD_CHILDREN " + template)
+                                        .apply(ctx),
+                        template);
+            }
+            assertTrue(l.getKids().isEmpty(), "A rejected template should add nothing");
+        }
+    }
+
+    @Test
+    void addChildRejectsTagNameContainingWhitespace() throws Exception {
+        try (PdfDocument pdfDoc = new PdfDocument(new PdfWriter(testOutputStream()))) {
+            PdfStructTreeRoot root = new PdfStructTreeRoot(pdfDoc);
+            PdfStructElem l = new PdfStructElem(pdfDoc, PdfName.L);
+            root.addKid(l);
+
+            DocContext ctx = new DocContext(pdfDoc);
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> new ScribbledInstructionFix(l, "!ADD_CHILDREN LI x5").apply(ctx));
+        }
+    }
+
+    @Test
+    void addChildAllowsWhitespaceAroundCommas() throws Exception {
+        try (PdfDocument pdfDoc = new PdfDocument(new PdfWriter(testOutputStream()))) {
+            PdfStructTreeRoot root = new PdfStructTreeRoot(pdfDoc);
+            PdfStructElem li = new PdfStructElem(pdfDoc, PdfName.LI);
+            root.addKid(li);
+
+            DocContext ctx = new DocContext(pdfDoc);
+            new ScribbledInstructionFix(li, "!ADD_CHILD  Lbl[] ,LBody[ ] ").apply(ctx);
+
+            assertEquals(2, li.getKids().size());
+        }
+    }
+
+    @Test
     void addChildrenAllowsRangeRefInsideNestedWrapper() throws Exception {
         try (PdfDocument pdfDoc = new PdfDocument(new PdfWriter(testOutputStream()))) {
             pdfDoc.setTagged();

@@ -93,6 +93,9 @@ Versioning](https://semver.org/).
   abbreviations; see `docs/remediation-log.md`.
 
 ### Fixed
+- `!ADD_CHILD` now rejects a template whose wrappers aren't separated by
+  commas, or whose tag name contains a space, instead of quietly creating an
+  element with a bogus role (e.g. `LI[]x5` made an `LI` plus an `x5`).
 - An element whose page is named only on its marked-content references, not
   on the element itself, is no longer treated as having no page: checks such
   as `FigureWithTextCheck` and `MissingAltTextCheck` now examine it, and

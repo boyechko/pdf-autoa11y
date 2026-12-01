@@ -127,7 +127,6 @@ record AddChildInstruction(String tagExpr) implements ScribbledInstruction {
     private static List<ChildSpec> parseTemplate(String expr) {
         int[] pos = {0};
         List<ChildSpec> out = parseSpecList(expr, pos);
-        skipWhitespaceAndCommas(expr, pos);
         if (pos[0] < expr.length()) {
             throw new IllegalArgumentException(
                     "Unexpected trailing content at position " + pos[0] + " in: " + expr);
@@ -135,16 +134,26 @@ record AddChildInstruction(String tagExpr) implements ScribbledInstruction {
         return out;
     }
 
+    /** Parses comma-separated specs up to a closing ']' or the end of the template. */
     private static List<ChildSpec> parseSpecList(String expr, int[] pos) {
         List<ChildSpec> list = new ArrayList<>();
-        while (pos[0] < expr.length()) {
-            skipWhitespaceAndCommas(expr, pos);
-            if (pos[0] >= expr.length() || expr.charAt(pos[0]) == ']') {
-                break;
-            }
-            list.add(parseSpec(expr, pos));
+        skipSpaces(expr, pos);
+        if (pos[0] >= expr.length() || expr.charAt(pos[0]) == ']') {
+            return list;
         }
-        return list;
+        while (true) {
+            list.add(parseSpec(expr, pos));
+            skipSpaces(expr, pos);
+            if (pos[0] >= expr.length() || expr.charAt(pos[0]) == ']') {
+                return list;
+            }
+            if (expr.charAt(pos[0]) != ',') {
+                throw new IllegalArgumentException(
+                        "Expected ',' between specs at position " + pos[0] + " in: " + expr);
+            }
+            pos[0]++;
+            skipSpaces(expr, pos);
+        }
     }
 
     private static ChildSpec parseSpec(String expr, int[] pos) {
@@ -158,6 +167,10 @@ record AddChildInstruction(String tagExpr) implements ScribbledInstruction {
         String tag = expr.substring(nameStart, pos[0]).trim();
         if (tag.isEmpty()) {
             throw new IllegalArgumentException("Missing tag name at position " + pos[0]);
+        }
+        if (tag.chars().anyMatch(Character::isWhitespace)) {
+            throw new IllegalArgumentException(
+                    "Tag name '" + tag + "' contains whitespace in: " + expr);
         }
 
         // A wrapper without [...] body is a leaf new structure.
@@ -225,12 +238,5 @@ record AddChildInstruction(String tagExpr) implements ScribbledInstruction {
 
     private static void skipSpaces(String expr, int[] pos) {
         while (pos[0] < expr.length() && expr.charAt(pos[0]) == ' ') pos[0]++;
-    }
-
-    private static void skipWhitespaceAndCommas(String expr, int[] pos) {
-        while (pos[0] < expr.length()
-                && (expr.charAt(pos[0]) == ' ' || expr.charAt(pos[0]) == ',')) {
-            pos[0]++;
-        }
     }
 }
