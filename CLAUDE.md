@@ -191,6 +191,11 @@ Before wrapping up substantial work, explicitly state either:
 - that `CHANGELOG.md` was updated
 - or why no changelog entry is needed
 
+## Commit Messages
+
+Commit message summary should not exceed 62 characters and use Conventional
+Commits format. Commit message body should be wrapped at 72 characters.
+
 ## Releasing
 
 See `docs/releasing.md` for the release workflow. In brief: the version lives
