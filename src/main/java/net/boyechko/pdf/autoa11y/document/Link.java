@@ -71,9 +71,10 @@ public final class Link {
     }
 
     /**
-     * Returns true if the string is a plausible http(s) URL with a letters-only TLD of length >= 2.
+     * Returns true if the string is a plausible http(s) URL or mailto: address whose domain has a
+     * letters-only TLD of length >= 2.
      */
-    public static boolean isValidWebUri(String uri) {
+    public static boolean isValidLinkUri(String uri) {
         if (uri == null || uri.isBlank()) return false;
         URI parsed;
         try {
@@ -83,9 +84,19 @@ public final class Link {
         }
         String scheme = parsed.getScheme();
         if (scheme == null) return false;
-        scheme = scheme.toLowerCase();
-        if (!scheme.equals("http") && !scheme.equals("https")) return false;
-        String host = parsed.getHost();
+        return switch (scheme.toLowerCase()) {
+            case "http", "https" -> hasPlausibleDomain(parsed.getHost());
+            case "mailto" -> isPlausibleEmailAddress(parsed.getSchemeSpecificPart());
+            default -> false;
+        };
+    }
+
+    private static boolean isPlausibleEmailAddress(String address) {
+        int at = address.lastIndexOf('@');
+        return at > 0 && hasPlausibleDomain(address.substring(at + 1));
+    }
+
+    private static boolean hasPlausibleDomain(String host) {
         if (host == null || host.isBlank()) return false;
         int lastDot = host.lastIndexOf('.');
         if (lastDot < 0 || lastDot == host.length() - 1) return false;

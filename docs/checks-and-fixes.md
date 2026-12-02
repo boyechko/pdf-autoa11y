@@ -59,7 +59,7 @@ Each check runs as its own pipeline step, in the order defined by
 | Unmarked Link | Detects Link annotations not tagged as structure elements | Creates Link tags | `UnmarkedLinkCheck` |
 | Unexpected Widget | Detects non-functional Widget annotation remnants | Removes Widget annotations | `UnexpectedWidgetCheck` |
 | Empty Link Tag | Detects Link elements without link description | Moves adjacent text into Link, or moves the annotation into a text-only Link under it | `EmptyLinkTagCheck` |
-| Invalid Link URI | Detects Link elements whose `/A /URI` is not a plausible http(s) web address | Writes `LINK_URI` scribble for manual review | `InvalidLinkUriCheck` |
+| Invalid Link URI | Detects Link elements whose `/A /URI` is not a plausible http(s) web address or `mailto:` address | Writes `LINK_URI` scribble for manual review | `InvalidLinkUriCheck` |
 | Badly Split Link | Detects one link split across adjacent Link tags | Merges them into one Link | `BadlySplitLinkCheck` |
 | Inline Destinations (*optional*) | Detects named destinations, as left by Web Capture | Replaces them with explicit page destinations | `InlineDestinationsCheck` |
 

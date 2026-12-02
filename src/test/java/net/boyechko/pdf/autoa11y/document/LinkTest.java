@@ -10,88 +10,102 @@ import org.junit.jupiter.api.Test;
 class LinkTest {
 
     @Test
-    void nullIsNotValidWebUri() {
-        assertFalse(Link.isValidWebUri(null));
+    void nullIsNotValidLinkUri() {
+        assertFalse(Link.isValidLinkUri(null));
     }
 
     @Test
-    void blankStringIsNotValidWebUri() {
-        assertFalse(Link.isValidWebUri(""));
-        assertFalse(Link.isValidWebUri("   "));
+    void blankStringIsNotValidLinkUri() {
+        assertFalse(Link.isValidLinkUri(""));
+        assertFalse(Link.isValidLinkUri("   "));
     }
 
     @Test
-    void stringWithoutSchemeIsNotValidWebUri() {
-        assertFalse(Link.isValidWebUri("example.com"));
+    void stringWithoutSchemeIsNotValidLinkUri() {
+        assertFalse(Link.isValidLinkUri("example.com"));
     }
 
     @Test
-    void nonHttpSchemeIsNotValidWebUri() {
-        assertFalse(Link.isValidWebUri("ftp://example.com"));
-        assertFalse(Link.isValidWebUri("mailto:user@example.com"));
-        assertFalse(Link.isValidWebUri("file:///etc/hosts"));
+    void nonHttpSchemeIsNotValidLinkUri() {
+        assertFalse(Link.isValidLinkUri("ftp://example.com"));
+        assertFalse(Link.isValidLinkUri("file:///etc/hosts"));
     }
 
     @Test
-    void missingHostIsNotValidWebUri() {
-        assertFalse(Link.isValidWebUri("https://"));
+    void missingHostIsNotValidLinkUri() {
+        assertFalse(Link.isValidLinkUri("https://"));
     }
 
     @Test
-    void hostWithoutDotIsNotValidWebUri() {
-        assertFalse(Link.isValidWebUri("https://localhost"));
-        assertFalse(Link.isValidWebUri("https://example"));
+    void hostWithoutDotIsNotValidLinkUri() {
+        assertFalse(Link.isValidLinkUri("https://localhost"));
+        assertFalse(Link.isValidLinkUri("https://example"));
     }
 
     @Test
-    void numericTldIsNotValidWebUri() {
-        assertFalse(Link.isValidWebUri("https://practice.10"));
-        assertFalse(Link.isValidWebUri("https://foo.1"));
+    void numericTldIsNotValidLinkUri() {
+        assertFalse(Link.isValidLinkUri("https://practice.10"));
+        assertFalse(Link.isValidLinkUri("https://foo.1"));
     }
 
     @Test
-    void singleCharacterTldIsNotValidWebUri() {
-        assertFalse(Link.isValidWebUri("https://example.c"));
+    void singleCharacterTldIsNotValidLinkUri() {
+        assertFalse(Link.isValidLinkUri("https://example.c"));
     }
 
     @Test
-    void mixedAlphanumericTldIsNotValidWebUri() {
-        assertFalse(Link.isValidWebUri("https://foo.c0m"));
+    void mixedAlphanumericTldIsNotValidLinkUri() {
+        assertFalse(Link.isValidLinkUri("https://foo.c0m"));
     }
 
     @Test
-    void syntacticallyInvalidUriIsNotValidWebUri() {
-        assertFalse(Link.isValidWebUri("https://exa mple.com"));
-        assertFalse(Link.isValidWebUri("http://[not a uri"));
+    void syntacticallyInvalidUriIsNotValidLinkUri() {
+        assertFalse(Link.isValidLinkUri("https://exa mple.com"));
+        assertFalse(Link.isValidLinkUri("http://[not a uri"));
     }
 
     @Test
-    void basicHttpsUrlIsValidWebUri() {
-        assertTrue(Link.isValidWebUri("https://example.com"));
+    void basicHttpsUrlIsValidLinkUri() {
+        assertTrue(Link.isValidLinkUri("https://example.com"));
     }
 
     @Test
-    void basicHttpUrlIsValidWebUri() {
-        assertTrue(Link.isValidWebUri("http://example.com"));
+    void basicHttpUrlIsValidLinkUri() {
+        assertTrue(Link.isValidLinkUri("http://example.com"));
     }
 
     @Test
-    void uppercaseSchemeIsValidWebUri() {
-        assertTrue(Link.isValidWebUri("HTTPS://example.com"));
+    void uppercaseSchemeIsValidLinkUri() {
+        assertTrue(Link.isValidLinkUri("HTTPS://example.com"));
     }
 
     @Test
-    void urlWithPathAndQueryIsValidWebUri() {
-        assertTrue(Link.isValidWebUri("https://example.com/path?q=1&r=2"));
+    void urlWithPathAndQueryIsValidLinkUri() {
+        assertTrue(Link.isValidLinkUri("https://example.com/path?q=1&r=2"));
     }
 
     @Test
-    void urlWithPortIsValidWebUri() {
-        assertTrue(Link.isValidWebUri("https://example.com:8080/path"));
+    void urlWithPortIsValidLinkUri() {
+        assertTrue(Link.isValidLinkUri("https://example.com:8080/path"));
     }
 
     @Test
-    void multiLabelHostIsValidWebUri() {
-        assertTrue(Link.isValidWebUri("https://sub.example.co.uk"));
+    void multiLabelHostIsValidLinkUri() {
+        assertTrue(Link.isValidLinkUri("https://sub.example.co.uk"));
+    }
+
+    @Test
+    void mailtoWithPlausibleAddressIsValidLinkUri() {
+        assertTrue(Link.isValidLinkUri("mailto:user@example.com"));
+        assertTrue(Link.isValidLinkUri("MAILTO:first.last@sub.example.edu"));
+    }
+
+    @Test
+    void mailtoWithMalformedAddressIsNotValidLinkUri() {
+        assertFalse(Link.isValidLinkUri("mailto:"));
+        assertFalse(Link.isValidLinkUri("mailto:user"));
+        assertFalse(Link.isValidLinkUri("mailto:@example.com"));
+        assertFalse(Link.isValidLinkUri("mailto:user@example"));
+        assertFalse(Link.isValidLinkUri("mailto:user@example.c"));
     }
 }

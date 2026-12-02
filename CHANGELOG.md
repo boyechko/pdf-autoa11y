@@ -93,6 +93,8 @@ Versioning](https://semver.org/).
   abbreviations; see `docs/remediation-log.md`.
 
 ### Fixed
+- `InvalidLinkUriCheck` no longer flags `mailto:` links; it accepts them when
+  the address has a plausible domain.
 - `!ADD_CHILD` now rejects a template whose wrappers aren't separated by
   commas, or whose tag name contains a space, instead of quietly creating an
   element with a bogus role (e.g. `LI[]x5` made an `LI` plus an `x5`).

@@ -19,7 +19,7 @@ import net.boyechko.pdf.autoa11y.issue.IssueType;
 import net.boyechko.pdf.autoa11y.validation.StructTreeCheck;
 import net.boyechko.pdf.autoa11y.validation.Visit;
 
-/** Detects Link elements whose URI is not a plausible http(s) web address. */
+/** Detects Link elements whose URI is not a plausible http(s) web address or mailto: address. */
 public class InvalidLinkUriCheck extends StructTreeCheck {
 
     /** Tag prefix written to /T on offending elements and cleared on each run. */
@@ -34,7 +34,7 @@ public class InvalidLinkUriCheck extends StructTreeCheck {
 
     @Override
     public String description() {
-        return "Link elements should point to valid web addresses";
+        return "Link elements should point to valid web or email addresses";
     }
 
     @Override
@@ -69,7 +69,7 @@ public class InvalidLinkUriCheck extends StructTreeCheck {
         }
 
         String uri = Link.getUri(annotDict);
-        if (uri == null || Link.isValidWebUri(uri)) {
+        if (uri == null || Link.isValidLinkUri(uri)) {
             return true;
         }
 
