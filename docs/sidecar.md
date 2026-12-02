@@ -41,9 +41,9 @@ names.
 
 ### checks
 
-Ordered list of checks to run. The pipeline runs exactly these checks,
-in the order given. When the `checks:` key is absent, the default
-pipeline runs (modified by any CLI flags).
+Ordered list of checks to run, in place of the default pipeline. The
+checks run in the order given. CLI flags can still adjust the list for
+a one-off run (see [CLI Override Behavior](#cli-override-behavior)).
 
 ```yaml
 checks:
@@ -117,16 +117,16 @@ To clear the role map without specifying replacements, list
 
 ## CLI Override Behavior
 
-When the sidecar provides a `checks:` list, it fully specifies the
-pipeline and the CLI flags `--skip-checks`, `--only-checks`, and
-`--include-checks` are ignored for that run. To use those flags,
-remove or comment out the `checks:` key in the sidecar.
-
-The sidecar's `skip-checks:` always applies. Without `checks:`, it
-adds to any checks skipped with `--skip-checks`.
+CLI flags adjust the sidecar's pipeline for a single run, so a one-off
+run that disagrees with the sidecar needs no edits to it. The
+sidecar's `checks:` list, when present, takes the place of the
+defaults that the flags would otherwise adjust.
 
 | Sidecar key | CLI flag | Behavior when both present |
 |---|---|---|
-| `checks` | `--skip-checks` / `--only-checks` / `--include-checks` | Sidecar wins |
+| `checks` | `--only-checks` | CLI wins: runs only the named checks |
+| `checks` | `--skip-checks` | Named checks removed from the list |
+| `checks` | `--include-checks` | Named checks appended to the list |
+| `skip-checks` | `--only-checks` | CLI wins: sidecar skips are ignored |
 | `skip-checks` | `--skip-checks` | Both apply |
 | Per-check side-keys | _(none)_ | Sidecar only |

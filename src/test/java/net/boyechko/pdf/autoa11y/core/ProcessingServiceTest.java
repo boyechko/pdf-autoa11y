@@ -206,6 +206,42 @@ public class ProcessingServiceTest extends PdfTestBase {
     }
 
     @Test
+    void includeChecksAppendsToOrderedChecksInDefaultOrder() throws Exception {
+        ProcessingService service =
+                new ProcessingService.ProcessingServiceBuilder()
+                        .withPdfCustodian(new PdfCustodian(createFigureWithTextPdf(), null))
+                        .withListener(new NoOpProcessingListener())
+                        .withChecks(List.of("LanguageSetCheck"))
+                        .includeChecks(
+                                java.util.Set.of(
+                                        "TaggedPdfCheck", "TabOrderCheck", "LanguageSetCheck"))
+                        .build();
+
+        ProcessingResult result = service.remediate();
+
+        assertEquals(
+                List.of("LanguageSetCheck", "TabOrderCheck", "TaggedPdfCheck"),
+                result.checkOutcomes().stream().map(CheckOutcome::check).toList());
+    }
+
+    @Test
+    void onlyChecksOverridesOrderedChecks() throws Exception {
+        ProcessingService service =
+                new ProcessingService.ProcessingServiceBuilder()
+                        .withPdfCustodian(new PdfCustodian(createFigureWithTextPdf(), null))
+                        .withListener(new NoOpProcessingListener())
+                        .withChecks(List.of("LanguageSetCheck"))
+                        .onlyChecks(java.util.Set.of("TabOrderCheck"))
+                        .build();
+
+        ProcessingResult result = service.remediate();
+
+        assertEquals(
+                List.of("TabOrderCheck"),
+                result.checkOutcomes().stream().map(CheckOutcome::check).toList());
+    }
+
+    @Test
     void rejectsUnknownSkipCheckWithOrderedChecks() {
         assertThrows(
                 IllegalArgumentException.class,

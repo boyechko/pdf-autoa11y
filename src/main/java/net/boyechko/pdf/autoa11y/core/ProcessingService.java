@@ -86,8 +86,9 @@ public class ProcessingService {
         }
 
         /**
-         * Runs the named checks in the given order, minus any skipped ones, bypassing only/include
-         * filtering. Used by the sidecar's ordered {@code checks:} list.
+         * Runs the named checks in the given order in place of the defaults. Skipped checks are
+         * removed, included ones appended, and {@code onlyChecks} overrides the list entirely. Used
+         * by the sidecar's ordered {@code checks:} list.
          */
         public ProcessingServiceBuilder withChecks(List<String> orderedCheckClassNames) {
             this.orderedCheckNames = List.copyOf(orderedCheckClassNames);
@@ -124,13 +125,14 @@ public class ProcessingService {
         this.scopeObjNum = builder.scopeObjNum;
 
         List<Supplier<Check>> filtered;
-        if (builder.orderedCheckNames != null) {
-            rejectUnknownNames(collectNames(ProcessingDefaults.allChecks()), builder.skipChecks);
-            List<String> kept =
-                    builder.orderedCheckNames.stream()
-                            .filter(name -> !builder.skipChecks.contains(name))
-                            .toList();
-            filtered = resolveOrdered(ProcessingDefaults.allChecks(), kept, builder.replacedChecks);
+        if (builder.orderedCheckNames != null && builder.onlyChecks.isEmpty()) {
+            filtered =
+                    adjustOrdered(
+                            ProcessingDefaults.allChecks(),
+                            builder.orderedCheckNames,
+                            builder.skipChecks,
+                            builder.includeChecks,
+                            builder.replacedChecks);
         } else {
             filtered =
                     selectChecks(
@@ -183,6 +185,32 @@ public class ProcessingService {
                         (defaultNames.contains(name) || include.contains(name))
                                 && !skip.contains(name),
                 replaceChecks);
+    }
+
+    /**
+     * Adjusts an explicitly ordered list of check names: appends {@code include} checks not already
+     * listed (in pool order), then removes {@code skip} checks. Throws {@link
+     * IllegalArgumentException} if any name is unknown.
+     */
+    private static ArrayList<Supplier<Check>> adjustOrdered(
+            List<Supplier<Check>> allChecks,
+            List<String> orderedNames,
+            Set<String> skip,
+            Set<String> include,
+            Map<String, Supplier<Check>> replaceChecks) {
+        Set<String> knownNames = collectNames(allChecks);
+        rejectUnknownNames(knownNames, skip);
+        rejectUnknownNames(knownNames, include);
+
+        List<String> names = new ArrayList<>(orderedNames);
+        for (Supplier<Check> supplier : allChecks) {
+            String name = supplier.get().getClass().getSimpleName();
+            if (include.contains(name) && !names.contains(name)) {
+                names.add(name);
+            }
+        }
+        names.removeIf(skip::contains);
+        return resolveOrdered(allChecks, names, replaceChecks);
     }
 
     /**

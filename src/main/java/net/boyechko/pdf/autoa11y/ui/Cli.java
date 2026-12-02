@@ -181,22 +181,18 @@ public class Cli {
                             .withPdfCustodian(docFactory)
                             .withListener(listener);
 
-            // Sidecar's ordered `checks:` list, when present, fully specifies the pipeline and
-            // overrides CLI skip/only/include flags. Otherwise, fall back to CLI flags. Sidecar's
-            // `skip-checks:` applies either way.
-            serviceBuilder.skipChecks(sidecar.skipChecks());
-            if (!sidecar.skipChecks().isEmpty()) {
+            // CLI flags adjust the sidecar's pipeline for a one-off run; --only-checks replaces it,
+            // sidecar `skip-checks:` included.
+            serviceBuilder
+                    .skipChecks(config.skipChecks())
+                    .onlyChecks(config.onlyChecks())
+                    .includeChecks(config.includeChecks());
+            sidecar.checks().ifPresent(serviceBuilder::withChecks);
+            if (config.onlyChecks().isEmpty() && !sidecar.skipChecks().isEmpty()) {
+                serviceBuilder.skipChecks(sidecar.skipChecks());
                 listener.onInfo(
                         "Skipping checks: "
                                 + String.join(", ", new TreeSet<>(sidecar.skipChecks())));
-            }
-            if (sidecar.checks().isPresent()) {
-                serviceBuilder.withChecks(sidecar.checks().get());
-            } else {
-                serviceBuilder
-                        .skipChecks(config.skipChecks())
-                        .onlyChecks(config.onlyChecks())
-                        .includeChecks(config.includeChecks());
             }
             if (config.scopeObjNum() > 0) {
                 serviceBuilder.scopeTo(config.scopeObjNum());

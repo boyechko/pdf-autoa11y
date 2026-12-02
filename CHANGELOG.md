@@ -72,6 +72,10 @@ Versioning](https://semver.org/).
   any headings or prose mistagged into them in reading order.
 
 ### Changed
+- CLI flags now adjust a sidecar `checks:` list instead of being ignored:
+  `--skip-checks` removes from it, `--include-checks` appends to it, and
+  `--only-checks` replaces it (along with sidecar `skip-checks:`). A one-off
+  run no longer requires editing the sidecar.
 - `!MERGE` now reaches into a preceding sibling of a different role for the
   closest element of the same role, so a paragraph's tail stranded after a
   list rejoins the `P` in the list's last item instead of being refused.
