@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -181,7 +182,14 @@ public class Cli {
                             .withListener(listener);
 
             // Sidecar's ordered `checks:` list, when present, fully specifies the pipeline and
-            // overrides CLI skip/only/include flags. Otherwise, fall back to CLI flags.
+            // overrides CLI skip/only/include flags. Otherwise, fall back to CLI flags. Sidecar's
+            // `skip-checks:` applies either way.
+            serviceBuilder.skipChecks(sidecar.skipChecks());
+            if (!sidecar.skipChecks().isEmpty()) {
+                listener.onInfo(
+                        "Skipping checks: "
+                                + String.join(", ", new TreeSet<>(sidecar.skipChecks())));
+            }
             if (sidecar.checks().isPresent()) {
                 serviceBuilder.withChecks(sidecar.checks().get());
             } else {

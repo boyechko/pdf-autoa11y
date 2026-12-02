@@ -35,8 +35,9 @@ keys you need.
 
 ## Schema
 
-The sidecar has one structural key, `checks:`, plus optional per-check
-configuration keys whose names match check class names.
+The sidecar has two structural keys, `checks:` and `skip-checks:`, plus
+optional per-check configuration keys whose names match check class
+names.
 
 ### checks
 
@@ -54,6 +55,22 @@ checks:
 
 An explicit empty list (`checks: []`) means "run no checks". Unknown
 check names cause the run to fail with an error naming the offender.
+
+### skip-checks
+
+Checks to leave out of the pipeline. Without `checks:`, they are
+removed from the default pipeline; unlike a `checks:` list, this keeps
+the file in step with the defaults, so checks added later still run.
+
+```yaml
+skip-checks:
+  - StructTreeOrderCheck
+  - UnexpectedWidgetCheck
+```
+
+With `checks:`, the named checks are removed from that list; naming a
+check the list doesn't contain does nothing. Unknown check names cause
+the run to fail, as with `checks:`.
 
 ### Per-check configuration
 
@@ -105,7 +122,11 @@ pipeline and the CLI flags `--skip-checks`, `--only-checks`, and
 `--include-checks` are ignored for that run. To use those flags,
 remove or comment out the `checks:` key in the sidecar.
 
+The sidecar's `skip-checks:` always applies. Without `checks:`, it
+adds to any checks skipped with `--skip-checks`.
+
 | Sidecar key | CLI flag | Behavior when both present |
 |---|---|---|
 | `checks` | `--skip-checks` / `--only-checks` / `--include-checks` | Sidecar wins |
+| `skip-checks` | `--skip-checks` | Both apply |
 | Per-check side-keys | _(none)_ | Sidecar only |

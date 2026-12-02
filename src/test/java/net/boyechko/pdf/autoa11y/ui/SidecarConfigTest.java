@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -226,6 +227,56 @@ class SidecarConfigTest {
     }
 
     @Test
+    void loadsSkipChecksFromSidecarFile() throws IOException {
+        Path pdf = tempDir.resolve("skip.pdf");
+        Files.createFile(pdf);
+        Path config = tempDir.resolve("skip.autoa11y.yaml");
+        Files.writeString(
+                config,
+                """
+                skip-checks:
+                  - StructTreeOrderCheck
+                  - UnexpectedWidgetCheck
+                """);
+
+        SidecarConfig sidecar = SidecarConfig.forPdf(pdf);
+
+        assertEquals(Set.of("StructTreeOrderCheck", "UnexpectedWidgetCheck"), sidecar.skipChecks());
+        assertTrue(sidecar.checks().isEmpty());
+    }
+
+    @Test
+    void loadsSkipChecksAlongsideChecks() throws IOException {
+        Path pdf = tempDir.resolve("both.pdf");
+        Files.createFile(pdf);
+        Path config = tempDir.resolve("both.autoa11y.yaml");
+        Files.writeString(
+                config,
+                """
+                checks:
+                  - MistaggedListCheck
+                skip-checks:
+                  - StructTreeOrderCheck
+                """);
+
+        SidecarConfig sidecar = SidecarConfig.forPdf(pdf);
+
+        assertEquals(List.of("MistaggedListCheck"), sidecar.checks().get());
+        assertEquals(Set.of("StructTreeOrderCheck"), sidecar.skipChecks());
+    }
+
+    @Test
+    void skipChecksEmptyWhenNotSpecified() throws IOException {
+        Path pdf = tempDir.resolve("noskip.pdf");
+        Files.createFile(pdf);
+        Files.writeString(tempDir.resolve("noskip.autoa11y.yaml"), "checks: []\n");
+
+        SidecarConfig sidecar = SidecarConfig.forPdf(pdf);
+
+        assertTrue(sidecar.skipChecks().isEmpty());
+    }
+
+    @Test
     void legacyKeysAreIgnored() throws IOException {
         Path pdf = tempDir.resolve("legacy.pdf");
         Files.createFile(pdf);
@@ -233,8 +284,6 @@ class SidecarConfigTest {
         Files.writeString(
                 config,
                 """
-                skip-checks:
-                  - NeedlessNestingCheck
                 only-checks:
                   - SchemaValidationCheck
                 include-checks:

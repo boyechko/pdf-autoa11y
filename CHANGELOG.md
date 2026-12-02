@@ -8,6 +8,10 @@ Versioning](https://semver.org/).
 ## Unreleased
 
 ### Added
+- Sidecar `skip-checks:` key leaves the named checks out of the pipeline.
+  Unlike `checks:`, it doesn't pin the pipeline, so checks added to the
+  defaults later still run. Combined with `checks:`, it drops the named
+  checks from that list.
 - New `!SET_ACTUAL_TEXT <text>` scribbled instruction sets an element's
   `/ActualText`, with `\uXXXX` escapes for non-ASCII characters, e.g.
   `\u2212` so a grade like `C-` reads as "C minus".

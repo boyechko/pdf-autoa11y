@@ -189,6 +189,36 @@ public class ProcessingServiceTest extends PdfTestBase {
     }
 
     @Test
+    void skipChecksRemovesNamesFromOrderedChecks() throws Exception {
+        ProcessingService service =
+                new ProcessingService.ProcessingServiceBuilder()
+                        .withPdfCustodian(new PdfCustodian(createFigureWithTextPdf(), null))
+                        .withListener(new NoOpProcessingListener())
+                        .withChecks(List.of("LanguageSetCheck", "TabOrderCheck"))
+                        .skipChecks(java.util.Set.of("LanguageSetCheck", "StructTreeOrderCheck"))
+                        .build();
+
+        ProcessingResult result = service.remediate();
+
+        assertEquals(
+                List.of("TabOrderCheck"),
+                result.checkOutcomes().stream().map(CheckOutcome::check).toList());
+    }
+
+    @Test
+    void rejectsUnknownSkipCheckWithOrderedChecks() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        new ProcessingService.ProcessingServiceBuilder()
+                                .withPdfCustodian(new PdfCustodian(TAGGED_BASELINE_PDF, null))
+                                .withListener(new NoOpProcessingListener())
+                                .withChecks(List.of("TabOrderCheck"))
+                                .skipChecks(java.util.Set.of("NoSuchCheck"))
+                                .build());
+    }
+
+    @Test
     void rejectsSkipCheckWhenDependentCheckStillIncluded() {
         assertThrows(
                 IllegalArgumentException.class,

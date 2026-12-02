@@ -25,29 +25,27 @@ import org.yaml.snakeyaml.Yaml;
  * Loads per-PDF configuration from a sidecar YAML file. For {@code document.pdf}, looks for {@code
  * document.autoa11y.yaml} in the same directory.
  *
- * <p>The sidecar has one structural key, {@code checks:}, plus optional per-check configuration
- * keys whose names match check class names (e.g. {@code MistaggedArtifactCheck:} or {@code
- * ReplaceRoleMapCheck:}).
+ * <p>The sidecar has two structural keys, {@code checks:} and {@code skip-checks:}, plus optional
+ * per-check configuration keys whose names match check class names (e.g. {@code
+ * MistaggedArtifactCheck:} or {@code ReplaceRoleMapCheck:}).
  */
 public final class SidecarConfig {
     private static final String SIDECAR_EXTENSION = ".autoa11y.yaml";
     private static final String CHECKS_KEY = "checks";
+    private static final String SKIP_CHECKS_KEY = "skip-checks";
     private static final List<String> LEGACY_KEYS =
-            List.of(
-                    "skip-checks",
-                    "only-checks",
-                    "include-checks",
-                    "role-map",
-                    "artifact-patterns");
+            List.of("only-checks", "include-checks", "role-map", "artifact-patterns");
     private static final Logger logger = LoggerFactory.getLogger(SidecarConfig.class);
 
     private final boolean present;
     private final Optional<List<String>> checks;
+    private final Set<String> skipChecks;
     private final Map<String, Map<String, String>> checkConfigs;
 
     private SidecarConfig(Builder builder) {
         this.present = builder.present;
         this.checks = builder.checks;
+        this.skipChecks = builder.skipChecks;
         this.checkConfigs = Collections.unmodifiableMap(new LinkedHashMap<>(builder.checkConfigs));
     }
 
@@ -97,6 +95,10 @@ public final class SidecarConfig {
         }
         sb.append("\n");
 
+        sb.append("# Checks to leave out of the pipeline above (or of the defaults).\n");
+        sb.append("#skip-checks:\n");
+        sb.append("#  - StructTreeOrderCheck\n\n");
+
         sb.append("# Per-check configuration. Each top-level key matches a check class name.\n");
         sb.append("#MistaggedArtifactCheck:\n");
         sb.append("#  pattern-name: 'regex'\n\n");
@@ -127,6 +129,14 @@ public final class SidecarConfig {
     }
 
     /**
+     * Checks to remove from whichever pipeline would otherwise run: the {@code checks:} list if
+     * present, else the defaults. Empty when no {@code skip-checks:} key was set.
+     */
+    public Set<String> skipChecks() {
+        return skipChecks;
+    }
+
+    /**
      * Per-check configuration mappings, keyed by check class name. Values are flat maps of
      * configuration key/value strings. Empty when no configuration was provided.
      */
@@ -139,10 +149,16 @@ public final class SidecarConfig {
     private static class Builder {
         boolean present;
         Optional<List<String>> checks = Optional.empty();
+        Set<String> skipChecks = Set.of();
         Map<String, Map<String, String>> checkConfigs = Map.of();
 
         Builder checks(Optional<List<String>> checks) {
             this.checks = checks;
+            return this;
+        }
+
+        Builder skipChecks(Set<String> skipChecks) {
+            this.skipChecks = skipChecks;
             return this;
         }
 
@@ -170,7 +186,11 @@ public final class SidecarConfig {
             if (data != null) {
                 Set<String> knownCheckNames = collectKnownCheckNames();
                 warnOnUnknownKeys(path, data, knownCheckNames);
-                b.checks(extractChecks(data))
+                b.checks(extractCheckNames(data, CHECKS_KEY))
+                        .skipChecks(
+                                extractCheckNames(data, SKIP_CHECKS_KEY)
+                                        .<Set<String>>map(Set::copyOf)
+                                        .orElse(Set.of()))
                         .checkConfigs(extractCheckConfigs(data, knownCheckNames));
             }
             return b.build();
@@ -188,7 +208,9 @@ public final class SidecarConfig {
     private static void warnOnUnknownKeys(
             Path path, Map<String, Object> data, Set<String> knownCheckNames) {
         for (String key : data.keySet()) {
-            if (CHECKS_KEY.equals(key) || knownCheckNames.contains(key)) {
+            if (CHECKS_KEY.equals(key)
+                    || SKIP_CHECKS_KEY.equals(key)
+                    || knownCheckNames.contains(key)) {
                 continue;
             }
             if (LEGACY_KEYS.contains(key)) {
@@ -205,16 +227,17 @@ public final class SidecarConfig {
 
     // == Extraction helpers ===============================================
 
-    private static Optional<List<String>> extractChecks(Map<String, Object> data) {
-        if (!data.containsKey(CHECKS_KEY)) {
+    /** Reads a list of check class names under {@code key}; a null value is an empty list. */
+    private static Optional<List<String>> extractCheckNames(Map<String, Object> data, String key) {
+        if (!data.containsKey(key)) {
             return Optional.empty();
         }
-        Object value = data.get(CHECKS_KEY);
+        Object value = data.get(key);
         if (value == null) {
             return Optional.of(List.of());
         }
         if (!(value instanceof List<?> list)) {
-            throw new IllegalArgumentException("checks must be a list of check class names");
+            throw new IllegalArgumentException(key + " must be a list of check class names");
         }
         List<String> result = new ArrayList<>();
         for (Object item : list) {

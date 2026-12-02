@@ -86,8 +86,8 @@ public class ProcessingService {
         }
 
         /**
-         * Runs exactly the named checks in the given order, bypassing skip/only/include filtering.
-         * Used by the sidecar's ordered {@code checks:} list.
+         * Runs the named checks in the given order, minus any skipped ones, bypassing only/include
+         * filtering. Used by the sidecar's ordered {@code checks:} list.
          */
         public ProcessingServiceBuilder withChecks(List<String> orderedCheckClassNames) {
             this.orderedCheckNames = List.copyOf(orderedCheckClassNames);
@@ -125,11 +125,12 @@ public class ProcessingService {
 
         List<Supplier<Check>> filtered;
         if (builder.orderedCheckNames != null) {
-            filtered =
-                    resolveOrdered(
-                            ProcessingDefaults.allChecks(),
-                            builder.orderedCheckNames,
-                            builder.replacedChecks);
+            rejectUnknownNames(collectNames(ProcessingDefaults.allChecks()), builder.skipChecks);
+            List<String> kept =
+                    builder.orderedCheckNames.stream()
+                            .filter(name -> !builder.skipChecks.contains(name))
+                            .toList();
+            filtered = resolveOrdered(ProcessingDefaults.allChecks(), kept, builder.replacedChecks);
         } else {
             filtered =
                     selectChecks(
