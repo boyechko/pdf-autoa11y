@@ -56,7 +56,7 @@ public sealed interface DocValue {
     record Mcr(int mcid, Set<Content.ContentKind> kinds) implements DocValue {
         @Override
         public String toString() {
-            if (kinds == null || kinds.isEmpty()) return "unknown";
+            if (kinds == null) return "unknown " + new Mcid(mcid);
             List<String> labels = new ArrayList<>();
             if (kinds.contains(Content.ContentKind.TEXT)) labels.add("text");
             if (kinds.contains(Content.ContentKind.IMAGE)) labels.add("image");

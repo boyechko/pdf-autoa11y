@@ -135,6 +135,12 @@ class DocValueTest extends PdfTestBase {
         assertEquals("/T \"Chapter 1\"", new DocValue.Title("Chapter 1").toString());
     }
 
+    @Test
+    void mcrWithoutKnownKindsStillShowsItsMcid() {
+        assertEquals("unknown &7", new DocValue.Mcr(7, java.util.Set.of()).toString());
+        assertEquals("unknown &7", new DocValue.Mcr(7, null).toString());
+    }
+
     /** Builds an attribute dictionary with the given owner and optional Scope value. */
     private static PdfDictionary tableAttrs(PdfName owner, PdfName scope) {
         PdfDictionary attrs = new PdfDictionary();
