@@ -2,7 +2,8 @@
 
 `pdf-autoa11y` can dump the alt text of every `Figure` element to a YAML file
 and apply an edited version back, so alt text can be written in a text editor
-rather than one figure at a time in Acrobat.
+rather than one figure at a time in Acrobat. For what to write, see
+`docs/alt-text-guidelines.md`.
 
 ## Round-trip workflow
 
@@ -28,8 +29,8 @@ reading order:
 
 4384:  # p. 628
   alt: >-
-    Black-and-white photograph of the 1923 faculty
-    seated on the library steps.
+    The 1923 faculty seated on the
+    library steps.
 
 109253:  # p. 526
   artifact: true
