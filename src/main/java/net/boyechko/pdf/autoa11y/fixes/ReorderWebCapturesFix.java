@@ -9,6 +9,7 @@ import com.itextpdf.kernel.pdf.PdfName;
 import com.itextpdf.kernel.pdf.PdfNameTree;
 import com.itextpdf.kernel.pdf.PdfObject;
 import com.itextpdf.kernel.pdf.PdfString;
+import com.itextpdf.kernel.pdf.tagging.PdfStructElem;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -49,6 +50,11 @@ public class ReorderWebCapturesFix implements IssueFix {
                 + movedPages
                 + " page(s) by configured URL order"
                 + (unknownUrls > 0 ? " (" + unknownUrls + " URL(s) not found in /URLS)" : "");
+    }
+
+    @Override
+    public List<PdfStructElem> touchedElements() {
+        return List.of();
     }
 
     @Override

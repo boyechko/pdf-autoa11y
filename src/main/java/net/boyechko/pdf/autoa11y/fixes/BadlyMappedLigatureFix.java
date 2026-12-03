@@ -12,6 +12,7 @@ import com.itextpdf.kernel.pdf.PdfDictionary;
 import com.itextpdf.kernel.pdf.PdfName;
 import com.itextpdf.kernel.pdf.PdfObject;
 import com.itextpdf.kernel.pdf.PdfStream;
+import com.itextpdf.kernel.pdf.tagging.PdfStructElem;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -55,6 +56,11 @@ public class BadlyMappedLigatureFix implements IssueFix {
         this.fontObjNum = fontObjNum;
         this.fontName = fontName;
         this.replacementByCode = Map.copyOf(replacementByCode);
+    }
+
+    @Override
+    public List<PdfStructElem> touchedElements() {
+        return List.of();
     }
 
     @Override

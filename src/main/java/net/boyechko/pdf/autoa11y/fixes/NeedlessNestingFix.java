@@ -25,6 +25,11 @@ public class NeedlessNestingFix implements IssueFix {
     }
 
     @Override
+    public List<PdfStructElem> touchedElements() {
+        return elementsToFlatten;
+    }
+
+    @Override
     public void apply(DocContext ctx) throws Exception {
         // Process in reverse order to handle nested wrappers correctly
         for (int i = elementsToFlatten.size() - 1; i >= 0; i--) {

@@ -43,6 +43,11 @@ public final class SplitMarkedContentFix implements IssueFix {
     }
 
     @Override
+    public List<PdfStructElem> touchedElements() {
+        return List.of(element);
+    }
+
+    @Override
     public void apply(DocContext ctx) throws Exception {
         PdfMcr mcr = onlyMcrKidOf(element);
         PdfPage page = StructTree.requirePageOf(mcr);

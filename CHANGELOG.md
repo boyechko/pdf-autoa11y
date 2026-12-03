@@ -104,6 +104,10 @@ Versioning](https://semver.org/).
   abbreviations; see `docs/remediation-log.md`.
 
 ### Fixed
+- An `OK` scribble now shields its element from every fix. Checks that
+  inspect an element's kids could still merge, move or remove a verified
+  kid, e.g. merging a verified paragraph with its neighbor; such fixes are
+  now dropped, and the issue is not reported.
 - `InvalidLinkUriCheck` no longer flags `mailto:` links; it accepts them when
   the address has a plausible domain.
 - `!ADD_CHILD` now rejects a template whose wrappers aren't separated by

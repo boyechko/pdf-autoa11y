@@ -383,6 +383,11 @@ public class ProcessingServiceTest extends PdfTestBase {
                         }
 
                         @Override
+                        public List<PdfStructElem> touchedElements() {
+                            return List.of();
+                        }
+
+                        @Override
                         public boolean invalidates(IssueFix other) {
                             return other == skipped;
                         }
@@ -397,6 +402,11 @@ public class ProcessingServiceTest extends PdfTestBase {
                         @Override
                         public void apply(DocContext ctx) {
                             throw new IllegalStateException("Cannot apply");
+                        }
+
+                        @Override
+                        public List<PdfStructElem> touchedElements() {
+                            return List.of();
                         }
                     };
             for (IssueFix fix : Arrays.asList(successful, skipped, failed, null)) {
@@ -458,6 +468,11 @@ public class ProcessingServiceTest extends PdfTestBase {
         @Override
         public void apply(DocContext ctx) {
             element.setRole(role);
+        }
+
+        @Override
+        public List<PdfStructElem> touchedElements() {
+            return List.of(element);
         }
 
         @Override

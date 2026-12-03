@@ -32,6 +32,11 @@ public final class ReuniteLinkFix implements IssueFix {
     }
 
     @Override
+    public List<PdfStructElem> touchedElements() {
+        return List.of(annotLink, textLink);
+    }
+
+    @Override
     public void apply(DocContext ctx) throws Exception {
         List<ObjectRef> objRefs = Tag.of(annotLink).objectRefs();
         if (objRefs.isEmpty()

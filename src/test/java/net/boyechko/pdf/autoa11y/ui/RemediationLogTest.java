@@ -4,6 +4,7 @@ package net.boyechko.pdf.autoa11y.ui;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.itextpdf.kernel.pdf.tagging.PdfStructElem;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -122,6 +123,11 @@ class RemediationLogTest {
                 new IssueFix() {
                     @Override
                     public void apply(DocContext ctx) {}
+
+                    @Override
+                    public List<PdfStructElem> touchedElements() {
+                        return List.of();
+                    }
                 };
         Issue issue =
                 new Issue(IssueType.FIGURE_WITH_TEXT, IssueSev.WARNING, "Anonymous", anonymous);
@@ -158,6 +164,11 @@ class RemediationLogTest {
     private static class StubFix implements IssueFix {
         @Override
         public void apply(DocContext ctx) {}
+
+        @Override
+        public List<PdfStructElem> touchedElements() {
+            return List.of();
+        }
     }
 
     private List<String> appendAndRead(List<CheckOutcome> checks) throws IOException {

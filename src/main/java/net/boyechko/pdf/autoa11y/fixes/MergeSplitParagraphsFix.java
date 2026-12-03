@@ -34,6 +34,11 @@ public final class MergeSplitParagraphsFix implements IssueFix {
     }
 
     @Override
+    public List<PdfStructElem> touchedElements() {
+        return paragraphs;
+    }
+
+    @Override
     public void apply(DocContext ctx) throws Exception {
         if (paragraphs.size() < 2 || !(paragraphs.get(0).getParent() instanceof PdfStructElem)) {
             return;

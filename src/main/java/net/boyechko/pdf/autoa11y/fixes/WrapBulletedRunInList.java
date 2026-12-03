@@ -14,6 +14,7 @@ import com.itextpdf.kernel.pdf.tagging.PdfMcrNumber;
 import com.itextpdf.kernel.pdf.tagging.PdfStructElem;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 import net.boyechko.pdf.autoa11y.document.DocContext;
 import net.boyechko.pdf.autoa11y.document.StructTree;
 import net.boyechko.pdf.autoa11y.document.Tag;
@@ -72,6 +73,11 @@ public final class WrapBulletedRunInList implements IssueFix {
         this.carvedKids = List.copyOf(carvedKids);
         this.carvedPage = carvedPage;
         this.wholeItems = List.copyOf(wholeItems);
+    }
+
+    @Override
+    public List<PdfStructElem> touchedElements() {
+        return Stream.concat(Stream.ofNullable(carveFrom), wholeItems.stream()).toList();
     }
 
     @Override

@@ -3,6 +3,8 @@
 package net.boyechko.pdf.autoa11y.checks;
 
 import com.itextpdf.kernel.pdf.*;
+import com.itextpdf.kernel.pdf.tagging.PdfStructElem;
+import java.util.List;
 import net.boyechko.pdf.autoa11y.document.DocContext;
 import net.boyechko.pdf.autoa11y.issue.*;
 import net.boyechko.pdf.autoa11y.validation.DocumentCheck;
@@ -38,6 +40,11 @@ public class TabOrderCheck extends DocumentCheck {
 
         IssueFix fix =
                 new IssueFix() {
+                    @Override
+                    public List<PdfStructElem> touchedElements() {
+                        return List.of();
+                    }
+
                     @Override
                     public String describe() {
                         return "Set document tab order to follow the structure tree";

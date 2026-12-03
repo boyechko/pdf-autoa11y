@@ -54,6 +54,11 @@ public class ScribbledInstructionFix implements IssueFix {
     }
 
     @Override
+    public List<PdfStructElem> touchedElements() {
+        return List.of(element);
+    }
+
+    @Override
     public void apply(DocContext ctx) throws Exception {
         ScribbledInstruction parsed = parse(instruction);
         if (parsed == null) {

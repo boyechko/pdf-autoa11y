@@ -60,6 +60,11 @@ public final class RebuildListFix implements IssueFix {
     }
 
     @Override
+    public List<PdfStructElem> touchedElements() {
+        return pieces.stream().map(Piece::element).toList();
+    }
+
+    @Override
     public void apply(DocContext ctx) throws Exception {
         List<Placed> placed = splitIntoItems(ctx);
         PdfStructElem host =

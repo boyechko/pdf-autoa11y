@@ -32,6 +32,11 @@ public class MissingPagePartsFix implements IssueFix {
     private int elementsMoved = 0;
 
     @Override
+    public List<PdfStructElem> touchedElements() {
+        return List.of();
+    }
+
+    @Override
     public void apply(DocContext ctx) throws Exception {
         if (ctx.doc().getNumberOfPages() < 2) {
             return;

@@ -10,7 +10,9 @@ import com.itextpdf.kernel.pdf.PdfName;
 import com.itextpdf.kernel.pdf.PdfObject;
 import com.itextpdf.kernel.pdf.PdfString;
 import com.itextpdf.kernel.pdf.navigation.PdfExplicitDestination;
+import com.itextpdf.kernel.pdf.tagging.PdfStructElem;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.boyechko.pdf.autoa11y.document.DocContext;
@@ -28,6 +30,11 @@ public class InlineDestinationsFix implements IssueFix {
 
     private int replaced = 0;
     private int orphaned = 0;
+
+    @Override
+    public List<PdfStructElem> touchedElements() {
+        return List.of();
+    }
 
     @Override
     public void apply(DocContext ctx) {

@@ -40,6 +40,11 @@ public class InconsistentParentTreeFix implements IssueFix {
     private int repairedCount;
 
     @Override
+    public List<PdfStructElem> touchedElements() {
+        return List.of();
+    }
+
+    @Override
     public void apply(DocContext ctx) {
         PdfDocument doc = ctx.doc();
         PdfStructTreeRoot root = doc.getStructTreeRoot();

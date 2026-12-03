@@ -47,6 +47,11 @@ public final class MergeSplitLinksFix implements IssueFix {
     }
 
     @Override
+    public List<PdfStructElem> touchedElements() {
+        return links;
+    }
+
+    @Override
     public void apply(DocContext ctx) throws Exception {
         if (links.size() < 2 || !(links.get(0).getParent() instanceof PdfStructElem)) {
             return;

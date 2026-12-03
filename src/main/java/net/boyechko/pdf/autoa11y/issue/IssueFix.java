@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package net.boyechko.pdf.autoa11y.issue;
 
+import com.itextpdf.kernel.pdf.tagging.PdfStructElem;
+import java.util.List;
 import net.boyechko.pdf.autoa11y.document.DocContext;
 import net.boyechko.pdf.autoa11y.document.Locus;
 
@@ -19,6 +21,14 @@ public interface IssueFix {
 
     /** Mutates the document to resolve the issue; must be idempotent. */
     void apply(DocContext ctx) throws Exception;
+
+    /**
+     * The existing structure elements this fix changes, moves or removes, so that a fix reaching
+     * into user-verified structure is dropped before it runs. Declare the elements whose subtrees
+     * the fix rearranges rather than the container it inserts new tags into; return an empty list
+     * only for a fix that targets no particular element.
+     */
+    List<PdfStructElem> touchedElements();
 
     /** Past-tense, context-free summary of what the fix did, for reports. */
     default String describe() {

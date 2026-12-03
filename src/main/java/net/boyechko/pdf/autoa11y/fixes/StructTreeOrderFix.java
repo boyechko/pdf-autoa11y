@@ -30,6 +30,11 @@ public class StructTreeOrderFix implements IssueFix {
     }
 
     @Override
+    public List<PdfStructElem> touchedElements() {
+        return List.of(element);
+    }
+
+    @Override
     public void apply(DocContext ctx) throws Exception {
         List<PdfStructElem> children = Tag.of(element).children().stream().map(Tag::elem).toList();
         reorderChildren(element, children, ctx);

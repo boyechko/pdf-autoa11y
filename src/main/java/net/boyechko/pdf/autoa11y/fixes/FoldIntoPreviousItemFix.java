@@ -55,6 +55,12 @@ public final class FoldIntoPreviousItemFix implements IssueFix {
     }
 
     @Override
+    public List<PdfStructElem> touchedElements() {
+        PdfStructElem opener = openerFor(element);
+        return opener == null ? List.of(element) : List.of(element, opener);
+    }
+
+    @Override
     public void apply(DocContext ctx) throws Exception {
         Tag enclosing = Tag.of(element).closest("L");
         if (enclosing == null) {

@@ -27,6 +27,11 @@ public class MistaggedHeadingFix implements IssueFix {
     }
 
     @Override
+    public List<PdfStructElem> touchedElements() {
+        return List.of(element);
+    }
+
+    @Override
     public void apply(DocContext ctx) {
         if (!ELEMENTS_TO_TAG.contains(Tag.of(element).role())) {
             return;

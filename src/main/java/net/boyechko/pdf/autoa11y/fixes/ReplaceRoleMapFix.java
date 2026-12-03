@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package net.boyechko.pdf.autoa11y.fixes;
 
+import com.itextpdf.kernel.pdf.tagging.PdfStructElem;
+import java.util.List;
 import java.util.Map;
 import net.boyechko.pdf.autoa11y.document.DocContext;
 import net.boyechko.pdf.autoa11y.document.RoleMap;
@@ -14,6 +16,11 @@ public class ReplaceRoleMapFix implements IssueFix {
 
     public ReplaceRoleMapFix(Map<String, String> mappings) {
         this.mappings = Map.copyOf(mappings);
+    }
+
+    @Override
+    public List<PdfStructElem> touchedElements() {
+        return List.of();
     }
 
     @Override

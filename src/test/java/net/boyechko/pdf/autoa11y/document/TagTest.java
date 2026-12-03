@@ -783,6 +783,26 @@ class TagTest extends PdfTestBase {
     }
 
     @Test
+    void overlapsVerifiedWhenTheTagItsAncestorOrItsDescendantIsVerified() throws Exception {
+        try (PdfDocument doc = new PdfDocument(new PdfWriter(testOutputStream()))) {
+            doc.setTagged();
+            PdfStructElem sect = new PdfStructElem(doc, PdfName.Sect);
+            doc.getStructTreeRoot().addKid(sect);
+            PdfStructElem div = sect.addKid(new PdfStructElem(doc, PdfName.Div));
+            PdfStructElem verified = div.addKid(new PdfStructElem(doc, PdfName.P));
+            PdfStructElem span = verified.addKid(new PdfStructElem(doc, PdfName.Span));
+            PdfStructElem sibling = sect.addKid(new PdfStructElem(doc, PdfName.P));
+            Tag.of(verified).scribble(Scribble.user(Scribble.VERIFIED_TOKEN));
+
+            assertTrue(Tag.of(verified).overlapsVerified(), "the verified tag itself");
+            assertTrue(Tag.of(span).overlapsVerified(), "inside the verified subtree");
+            assertTrue(Tag.of(div).overlapsVerified(), "holds the verified tag");
+            assertTrue(Tag.of(sect).overlapsVerified(), "holds it further down");
+            assertFalse(Tag.of(sibling).overlapsVerified(), "beside the verified tag");
+        }
+    }
+
+    @Test
     void stampAppendsAToolSegment() throws Exception {
         try (PdfDocument doc = new PdfDocument(new PdfWriter(testOutputStream()))) {
             doc.setTagged();

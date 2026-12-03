@@ -40,6 +40,11 @@ public class UnexpectedWidgetFix implements IssueFix {
     }
 
     @Override
+    public List<PdfStructElem> touchedElements() {
+        return List.of();
+    }
+
+    @Override
     public void apply(DocContext ctx) throws Exception {
         removeFromPageAnnots(ctx);
         removeFromAcroForm(ctx);

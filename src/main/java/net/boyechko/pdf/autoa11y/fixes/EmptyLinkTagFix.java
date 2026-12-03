@@ -26,14 +26,21 @@ import org.slf4j.LoggerFactory;
 public class EmptyLinkTagFix implements IssueFix {
     private static final Logger logger = LoggerFactory.getLogger(EmptyLinkTagFix.class);
 
+    private final PdfStructElem link;
     private final int linkObjNum;
     private final int mcid;
     private final int pageNum;
 
     public EmptyLinkTagFix(PdfStructElem linkElem, int mcid, int pageNum) {
+        this.link = linkElem;
         this.linkObjNum = Tag.of(linkElem).objNum();
         this.mcid = mcid;
         this.pageNum = pageNum;
+    }
+
+    @Override
+    public List<PdfStructElem> touchedElements() {
+        return List.of(link);
     }
 
     @Override

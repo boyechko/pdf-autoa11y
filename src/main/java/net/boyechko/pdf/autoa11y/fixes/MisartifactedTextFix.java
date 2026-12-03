@@ -4,6 +4,7 @@ package net.boyechko.pdf.autoa11y.fixes;
 
 import com.itextpdf.kernel.pdf.PdfName;
 import com.itextpdf.kernel.pdf.tagging.PdfStructElem;
+import java.util.List;
 import net.boyechko.pdf.autoa11y.document.DocContext;
 import net.boyechko.pdf.autoa11y.document.DocValue.Scribble;
 import net.boyechko.pdf.autoa11y.document.Format;
@@ -29,6 +30,11 @@ public class MisartifactedTextFix implements IssueFix {
         this.pageNum = pageNum;
         this.neighborElem = neighborElem;
         this.text = text;
+    }
+
+    @Override
+    public List<PdfStructElem> touchedElements() {
+        return List.of(neighborElem);
     }
 
     @Override

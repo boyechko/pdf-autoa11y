@@ -4,6 +4,7 @@ package net.boyechko.pdf.autoa11y.fixes;
 
 import com.itextpdf.kernel.pdf.PdfName;
 import com.itextpdf.kernel.pdf.tagging.PdfStructElem;
+import java.util.List;
 import net.boyechko.pdf.autoa11y.document.DocContext;
 import net.boyechko.pdf.autoa11y.document.Locus;
 import net.boyechko.pdf.autoa11y.issue.IssueFix;
@@ -18,6 +19,11 @@ public class FigureWithTextFix implements IssueFix {
     public FigureWithTextFix(PdfStructElem figure, PdfName newRole) {
         this.figure = figure;
         this.newRole = newRole;
+    }
+
+    @Override
+    public List<PdfStructElem> touchedElements() {
+        return List.of(figure);
     }
 
     @Override

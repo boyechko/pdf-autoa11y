@@ -25,6 +25,11 @@ public class MissingDocumentFix implements IssueFix {
     private int elementsWrapped = 0;
 
     @Override
+    public List<PdfStructElem> touchedElements() {
+        return List.of();
+    }
+
+    @Override
     public void apply(DocContext ctx) throws Exception {
         PdfStructTreeRoot root = ctx.doc().getStructTreeRoot();
         if (root == null) {

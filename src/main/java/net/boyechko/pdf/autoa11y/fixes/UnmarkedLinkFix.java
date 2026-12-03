@@ -39,6 +39,11 @@ public class UnmarkedLinkFix implements IssueFix {
     }
 
     @Override
+    public List<PdfStructElem> touchedElements() {
+        return List.of();
+    }
+
+    @Override
     public void apply(DocContext ctx) throws Exception {
         PdfStructTreeRoot root = ctx.doc().getStructTreeRoot();
         PdfStructElem documentElem = StructTree.findFirstChild(root, PdfName.Document);

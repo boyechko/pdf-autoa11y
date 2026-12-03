@@ -28,6 +28,11 @@ public final class SplitIntoParagraphsFix implements IssueFix {
     }
 
     @Override
+    public List<PdfStructElem> touchedElements() {
+        return List.of(element);
+    }
+
+    @Override
     public void apply(DocContext ctx) throws Exception {
         List<PdfStructElem> paragraphs =
                 new LineSplitter(element, ItemSizes.of(paragraphSizes), new SiblingPlacement())

@@ -9,9 +9,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import net.boyechko.pdf.autoa11y.document.DocContext;
+import net.boyechko.pdf.autoa11y.document.Tag;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /** List of accessibility issues found in a PDF document. */
 public class IssueList extends ArrayList<Issue> {
+    private static final Logger logger = LoggerFactory.getLogger(IssueList.class);
 
     public IssueList() {
         super();
@@ -46,6 +50,33 @@ public class IssueList extends ArrayList<Issue> {
     }
 
     /** Applies fixes to issues, respecting priority ordering and invalidation. */
+    /**
+     * This list without the issues whose fix would change, move or remove user-verified structure;
+     * the user's mark means "leave it exactly where it is".
+     */
+    public IssueList excludingVerifiedTouches() {
+        IssueList kept = new IssueList();
+        for (Issue issue : this) {
+            Tag blocker =
+                    issue.fix() == null
+                            ? null
+                            : issue.fix().touchedElements().stream()
+                                    .map(Tag::of)
+                                    .filter(Tag::overlapsVerified)
+                                    .findFirst()
+                                    .orElse(null);
+            if (blocker != null) {
+                logger.debug(
+                        "Ignoring issue touching user-verified structure at #{}: {}",
+                        blocker.objNum(),
+                        issue.message());
+                continue;
+            }
+            kept.add(issue);
+        }
+        return kept;
+    }
+
     public IssueList applyFixes(DocContext ctx) {
         List<Map.Entry<Issue, IssueFix>> ordered =
                 stream()

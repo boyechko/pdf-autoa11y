@@ -5,6 +5,7 @@ package net.boyechko.pdf.autoa11y.fixes;
 import com.itextpdf.kernel.pdf.tagging.PdfMcr;
 import com.itextpdf.kernel.pdf.tagging.PdfObjRef;
 import com.itextpdf.kernel.pdf.tagging.PdfStructElem;
+import java.util.List;
 import net.boyechko.pdf.autoa11y.document.DocContext;
 import net.boyechko.pdf.autoa11y.document.Locus;
 import net.boyechko.pdf.autoa11y.document.StructNode;
@@ -25,6 +26,11 @@ public class OrphanedContentFix implements IssueFix {
     public OrphanedContentFix(PdfStructElem parent, PdfMcr orphan) {
         this.parent = parent;
         this.orphan = orphan;
+    }
+
+    @Override
+    public List<PdfStructElem> touchedElements() {
+        return List.of(parent);
     }
 
     @Override

@@ -216,6 +216,22 @@ public final class Tag implements StructNode {
         return false;
     }
 
+    /**
+     * Whether this tag, a tag enclosing it, or a tag it holds carries the user's verified mark, so
+     * changing, moving or removing this tag would disturb verified structure.
+     */
+    public boolean overlapsVerified() {
+        for (Tag up = this; up != null; up = up.parent()) {
+            if (up.scribble().isVerified()) return true;
+        }
+        return holdsVerified();
+    }
+
+    private boolean holdsVerified() {
+        return children().stream()
+                .anyMatch(kid -> kid.scribble().isVerified() || kid.holdsVerified());
+    }
+
     /** The deepest tag that is, or encloses, every one of the given tags, or null. */
     public static Tag commonAncestorOf(List<Tag> tags) {
         for (Tag candidate = tags.get(0); candidate != null; candidate = candidate.parent()) {

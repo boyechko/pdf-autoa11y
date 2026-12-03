@@ -3,6 +3,7 @@
 package net.boyechko.pdf.autoa11y.fixes;
 
 import com.itextpdf.kernel.pdf.tagging.PdfStructElem;
+import java.util.List;
 import net.boyechko.pdf.autoa11y.document.DocContext;
 import net.boyechko.pdf.autoa11y.document.Locus;
 import net.boyechko.pdf.autoa11y.issue.IssueFix;
@@ -58,6 +59,11 @@ public final class SplitIntoListItemsFix implements IssueFix {
     @Override
     public int priority() {
         return 5; // before the wrap fix (10), which only sees whole elements
+    }
+
+    @Override
+    public List<PdfStructElem> touchedElements() {
+        return List.of(element);
     }
 
     @Override

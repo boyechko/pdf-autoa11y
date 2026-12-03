@@ -61,6 +61,11 @@ public class MistaggedArtifactFix implements IssueFix {
     }
 
     @Override
+    public List<PdfStructElem> touchedElements() {
+        return List.of(element);
+    }
+
+    @Override
     public void apply(DocContext ctx) throws Exception {
         boolean targetAll = targetMcids == null;
         Map<PdfPage, Set<Integer>> mcidsByPage =

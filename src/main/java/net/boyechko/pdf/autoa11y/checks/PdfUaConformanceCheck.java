@@ -4,8 +4,10 @@ package net.boyechko.pdf.autoa11y.checks;
 
 import com.itextpdf.kernel.pdf.PdfConformance;
 import com.itextpdf.kernel.pdf.PdfDocument;
+import com.itextpdf.kernel.pdf.tagging.PdfStructElem;
 import com.itextpdf.kernel.xmp.XMPMeta;
 import java.lang.reflect.Field;
+import java.util.List;
 import net.boyechko.pdf.autoa11y.document.DocContext;
 import net.boyechko.pdf.autoa11y.issue.*;
 import net.boyechko.pdf.autoa11y.validation.DocumentCheck;
@@ -46,6 +48,11 @@ public class PdfUaConformanceCheck extends DocumentCheck {
 
         IssueFix fix =
                 new IssueFix() {
+                    @Override
+                    public List<PdfStructElem> touchedElements() {
+                        return List.of();
+                    }
+
                     @Override
                     public String describe() {
                         return "Removed unlikely PDF/UA conformance claim from XMP metadata";

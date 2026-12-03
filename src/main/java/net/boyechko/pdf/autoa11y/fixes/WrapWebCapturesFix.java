@@ -59,6 +59,11 @@ public class WrapWebCapturesFix implements IssueFix {
     }
 
     @Override
+    public List<PdfStructElem> touchedElements() {
+        return List.of();
+    }
+
+    @Override
     public void apply(DocContext ctx) {
         PdfDocument doc = ctx.doc();
         PdfStructElem document = StructTree.findDocument(doc.getStructTreeRoot());

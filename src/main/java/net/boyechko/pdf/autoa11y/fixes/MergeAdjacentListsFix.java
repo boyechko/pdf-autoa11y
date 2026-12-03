@@ -37,6 +37,11 @@ public final class MergeAdjacentListsFix implements IssueFix {
     }
 
     @Override
+    public List<PdfStructElem> touchedElements() {
+        return List.of(firstList, secondList);
+    }
+
+    @Override
     public void apply(DocContext ctx) throws Exception {
         if (!(firstList.getParent() instanceof PdfStructElem)) {
             return;

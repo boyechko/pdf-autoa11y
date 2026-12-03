@@ -3,6 +3,7 @@
 package net.boyechko.pdf.autoa11y.fixes;
 
 import com.itextpdf.kernel.pdf.tagging.PdfStructElem;
+import java.util.List;
 import net.boyechko.pdf.autoa11y.document.DocContext;
 import net.boyechko.pdf.autoa11y.document.DocValue.Scribble;
 import net.boyechko.pdf.autoa11y.document.Locus;
@@ -19,6 +20,11 @@ public class UnmarkedListItemFix implements IssueFix {
 
     public UnmarkedListItemFix(PdfStructElem item) {
         this.item = item;
+    }
+
+    @Override
+    public List<PdfStructElem> touchedElements() {
+        return List.of(item);
     }
 
     @Override

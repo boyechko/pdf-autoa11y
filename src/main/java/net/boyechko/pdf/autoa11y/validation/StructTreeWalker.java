@@ -17,9 +17,10 @@ import org.slf4j.LoggerFactory;
 /**
  * Walks the PDF structure tree once, invoking one or more visitors at each node. Subtrees the user
  * has marked verified (see {@link net.boyechko.pdf.autoa11y.document.DocValue.Scribble#isVerified})
- * are skipped entirely, so no check sees or touches them. When {@link DocContext#scopeObjNum} is
- * set, the walk starts at that element instead of the tree root, confining every visitor to its
- * subtree.
+ * are not visited, though a check visiting their parent still sees them among its kids; keeping
+ * fixes off them is {@link net.boyechko.pdf.autoa11y.issue.IssueList#excludingVerifiedTouches}'s
+ * job. When {@link DocContext#scopeObjNum} is set, the walk starts at that element instead of the
+ * tree root, confining every visitor to its subtree.
  */
 public class StructTreeWalker {
     private static final Logger logger = LoggerFactory.getLogger(StructTreeWalker.class);

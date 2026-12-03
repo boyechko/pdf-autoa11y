@@ -75,6 +75,11 @@ public final class SplitIntoSublistFix implements IssueFix {
     }
 
     @Override
+    public List<PdfStructElem> touchedElements() {
+        return List.of(element, predecessor);
+    }
+
+    @Override
     public void apply(DocContext ctx) throws Exception {
         PdfMcr mcr = onlyMcrKidOf(element);
         PdfPage page = StructTree.requirePageOf(mcr);

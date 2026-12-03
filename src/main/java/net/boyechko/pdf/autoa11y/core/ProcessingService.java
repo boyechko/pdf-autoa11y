@@ -320,7 +320,7 @@ public class ProcessingService {
                 listener.onCheckStart(check);
                 try (PdfDocument doc = PdfCustodian.openTempForModification(current, output)) {
                     DocContext ctx = new DocContext(doc);
-                    IssueList issues = check.findIssues(ctx);
+                    IssueList issues = check.findIssues(ctx).excludingVerifiedTouches();
                     allIssues.addAll(issues);
 
                     if (allIssues.hasFatalIssues()) {
@@ -379,7 +379,7 @@ public class ProcessingService {
                 Check check = supplier.get();
                 check.scopeTo(scopeObjNum);
                 listener.onCheckStart(check);
-                IssueList issues = check.findIssues(context);
+                IssueList issues = check.findIssues(context).excludingVerifiedTouches();
                 allIssues.addAll(issues);
 
                 if (allIssues.hasFatalIssues()) {

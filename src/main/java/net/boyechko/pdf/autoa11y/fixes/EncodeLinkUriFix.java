@@ -20,11 +20,18 @@ import net.boyechko.pdf.autoa11y.issue.IssueMsg;
 /** Percent-encodes characters a Link's URI action may not contain verbatim, such as spaces. */
 public class EncodeLinkUriFix implements IssueFix {
 
+    private final PdfStructElem link;
     private final int linkObjNum;
     private String encodedUri;
 
     public EncodeLinkUriFix(PdfStructElem linkElem) {
+        this.link = linkElem;
         this.linkObjNum = Tag.of(linkElem).objNum();
+    }
+
+    @Override
+    public List<PdfStructElem> touchedElements() {
+        return List.of(link);
     }
 
     @Override

@@ -59,6 +59,11 @@ public final class IrregularTocFix implements IssueFix {
     }
 
     @Override
+    public List<PdfStructElem> touchedElements() {
+        return List.of(toc);
+    }
+
+    @Override
     public void apply(DocContext ctx) throws Exception {
         List<Item> items = collectItems(ctx);
         if (items.isEmpty()) {

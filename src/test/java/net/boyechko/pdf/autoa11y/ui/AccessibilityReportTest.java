@@ -4,6 +4,7 @@ package net.boyechko.pdf.autoa11y.ui;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.itextpdf.kernel.pdf.tagging.PdfStructElem;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -219,6 +220,11 @@ class AccessibilityReportTest {
         @Override
         public void apply(DocContext ctx) {
             // No-op for reporting tests.
+        }
+
+        @Override
+        public List<PdfStructElem> touchedElements() {
+            return List.of();
         }
 
         @Override

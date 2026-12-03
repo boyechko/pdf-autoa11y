@@ -4,9 +4,16 @@ package net.boyechko.pdf.autoa11y.issue;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.itextpdf.kernel.pdf.PdfDocument;
+import com.itextpdf.kernel.pdf.PdfName;
+import com.itextpdf.kernel.pdf.PdfWriter;
+import com.itextpdf.kernel.pdf.tagging.PdfStructElem;
+import java.io.ByteArrayOutputStream;
 import java.util.List;
 import net.boyechko.pdf.autoa11y.document.DocContext;
+import net.boyechko.pdf.autoa11y.document.DocValue.Scribble;
 import net.boyechko.pdf.autoa11y.document.Locus;
+import net.boyechko.pdf.autoa11y.document.Tag;
 import org.junit.jupiter.api.Test;
 
 class IssueListTest {
@@ -77,8 +84,11 @@ class IssueListTest {
                         IssueType.LANGUAGE_NOT_SET,
                         IssueSev.WARNING,
                         "failed",
-                        ctx -> {
-                            throw new IllegalStateException();
+                        new StubFix(0) {
+                            @Override
+                            public void apply(DocContext ctx) {
+                                throw new IllegalStateException();
+                            }
                         });
         Issue unfixable = new Issue(IssueType.LANGUAGE_NOT_SET, IssueSev.WARNING, "unfixable");
         Issue successful =
@@ -96,6 +106,38 @@ class IssueListTest {
         assertTrue(successful.isResolved());
     }
 
+    @Test
+    void excludingVerifiedTouchesDropsIssuesWhoseFixTouchesAVerifiedElement() {
+        try (PdfDocument doc = new PdfDocument(new PdfWriter(new ByteArrayOutputStream()))) {
+            doc.setTagged();
+            PdfStructElem sect = new PdfStructElem(doc, PdfName.Sect);
+            doc.getStructTreeRoot().addKid(sect);
+            PdfStructElem verified = sect.addKid(new PdfStructElem(doc, PdfName.P));
+            PdfStructElem unverified = sect.addKid(new PdfStructElem(doc, PdfName.P));
+            Tag.of(verified).scribble(Scribble.user(Scribble.VERIFIED_TOKEN));
+
+            Issue blocked =
+                    new Issue(
+                            IssueType.PARAGRAPH_FRAGMENTED,
+                            IssueSev.WARNING,
+                            "blocked",
+                            new TouchingFix(List.of(unverified, verified)));
+            Issue allowed =
+                    new Issue(
+                            IssueType.PARAGRAPH_FRAGMENTED,
+                            IssueSev.WARNING,
+                            "allowed",
+                            new TouchingFix(List.of(unverified)));
+            Issue unfixable =
+                    new Issue(IssueType.PARAGRAPH_FRAGMENTED, IssueSev.WARNING, "unfixable");
+
+            IssueList kept =
+                    new IssueList(List.of(blocked, allowed, unfixable)).excludingVerifiedTouches();
+
+            assertEquals(List.of(allowed, unfixable), kept);
+        }
+    }
+
     // --- Stub fixes for testing ---
 
     static class StubFix implements IssueFix {
@@ -110,6 +152,17 @@ class IssueListTest {
             return priority;
         }
 
+        @Override
+        public void apply(DocContext ctx) {}
+
+        @Override
+        public List<PdfStructElem> touchedElements() {
+            return List.of();
+        }
+    }
+
+    /** A fix that declares the given elements as the ones it changes. */
+    record TouchingFix(List<PdfStructElem> touchedElements) implements IssueFix {
         @Override
         public void apply(DocContext ctx) {}
     }

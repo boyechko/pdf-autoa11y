@@ -24,6 +24,11 @@ public class EmptyElementFix implements IssueFix {
     }
 
     @Override
+    public List<PdfStructElem> touchedElements() {
+        return elements;
+    }
+
+    @Override
     public void apply(DocContext ctx) {
         removedCount = 0;
         for (PdfStructElem elem : elements) {
