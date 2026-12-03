@@ -12,6 +12,7 @@ import net.boyechko.pdf.autoa11y.document.Link;
 import net.boyechko.pdf.autoa11y.document.ObjectRef;
 import net.boyechko.pdf.autoa11y.document.StructTree;
 import net.boyechko.pdf.autoa11y.document.Tag;
+import net.boyechko.pdf.autoa11y.fixes.EncodeLinkUriFix;
 import net.boyechko.pdf.autoa11y.issue.Issue;
 import net.boyechko.pdf.autoa11y.issue.IssueList;
 import net.boyechko.pdf.autoa11y.issue.IssueSev;
@@ -19,7 +20,10 @@ import net.boyechko.pdf.autoa11y.issue.IssueType;
 import net.boyechko.pdf.autoa11y.validation.StructTreeCheck;
 import net.boyechko.pdf.autoa11y.validation.Visit;
 
-/** Detects Link elements whose URI is not a plausible http(s) web address or mailto: address. */
+/**
+ * Detects Link elements whose URI is not a plausible http(s) web address or mailto: address. URIs
+ * that only need percent-encoding (e.g. a raw space) are fixed; the rest are scribbled for review.
+ */
 public class InvalidLinkUriCheck extends StructTreeCheck {
 
     /** Tag prefix written to /T on offending elements and cleared on each run. */
@@ -70,6 +74,17 @@ public class InvalidLinkUriCheck extends StructTreeCheck {
 
         String uri = Link.getUri(annotDict);
         if (uri == null || Link.isValidLinkUri(uri)) {
+            return true;
+        }
+
+        if (Link.isValidLinkUri(Link.encodeIllegalUriChars(uri))) {
+            issues.add(
+                    new Issue(
+                            IssueType.INVALID_LINK_URI,
+                            IssueSev.WARNING,
+                            visit.locus(),
+                            "Link URI has unencoded characters: " + uri,
+                            new EncodeLinkUriFix(node)));
             return true;
         }
 

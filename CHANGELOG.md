@@ -72,6 +72,9 @@ Versioning](https://semver.org/).
   any headings or prose mistagged into them in reading order.
 
 ### Changed
+- `InvalidLinkUriCheck` now repairs URIs whose only fault is an unencoded
+  character, such as a space, by percent-encoding it (`%20`). Only URIs that
+  stay invalid after encoding are scribbled for manual review.
 - CLI flags now adjust a sidecar `checks:` list instead of being ignored:
   `--skip-checks` removes from it, `--include-checks` appends to it, and
   `--only-checks` replaces it (along with sidecar `skip-checks:`). A one-off

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package net.boyechko.pdf.autoa11y.document;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -107,5 +108,25 @@ class LinkTest {
         assertFalse(Link.isValidLinkUri("mailto:@example.com"));
         assertFalse(Link.isValidLinkUri("mailto:user@example"));
         assertFalse(Link.isValidLinkUri("mailto:user@example.c"));
+    }
+
+    @Test
+    void spaceIsPercentEncoded() {
+        assertEquals(
+                "https://example.edu/course/#/courses/B%20ACCT510",
+                Link.encodeIllegalUriChars("https://example.edu/course/#/courses/B ACCT510"));
+    }
+
+    @Test
+    void existingPercentEscapesAreLeftAlone() {
+        String uri = "https://example.edu/a%20b?q=1&r=%2F#frag";
+        assertEquals(uri, Link.encodeIllegalUriChars(uri));
+    }
+
+    @Test
+    void nonAsciiIsPercentEncodedAsUtf8() {
+        assertEquals(
+                "https://example.edu/caf%C3%A9",
+                Link.encodeIllegalUriChars("https://example.edu/caf\u00e9"));
     }
 }
