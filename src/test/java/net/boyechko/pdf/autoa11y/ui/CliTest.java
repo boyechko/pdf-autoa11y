@@ -286,6 +286,25 @@ class CliTest {
     }
 
     @Test
+    void altTextDumpIsReadOnly() throws Cli.CLIException {
+        CLIConfig config = Cli.parseArguments(new String[] {"--dump-alt-text", input});
+
+        assertTrue(config.dumpAltText());
+        assertNull(config.outputPath());
+    }
+
+    @Test
+    void altTextApplyAcceptsEitherOptionSyntax() throws Cli.CLIException {
+        for (String[] arguments :
+                new String[][] {
+                    {"--apply-alt-text=alt.yaml", input, output},
+                    {"--apply-alt-text", "alt.yaml", input, output}
+                }) {
+            assertEquals(Path.of("alt.yaml"), Cli.parseArguments(arguments).applyAltTextPath());
+        }
+    }
+
+    @Test
     void xmlTreeExportIsReadOnly() throws Cli.CLIException {
         CLIConfig config = Cli.parseArguments(new String[] {"--dump-tree=xml", input});
 

@@ -71,6 +71,10 @@ mvn exec:java -Dexec.args="--dump-tree input.pdf"  # print structure tree with M
 ./pdf-autoa11y --dump-outline input.pdf > outline.txt
 ./pdf-autoa11y --apply-outline=outline.txt input.pdf output.pdf
 
+# Write Figure alt text in YAML keyed by object number (see docs/alt-text.md)
+./pdf-autoa11y --dump-alt-text input.pdf > alt-text.yaml
+./pdf-autoa11y --apply-alt-text=alt-text.yaml input.pdf output.pdf
+
 # Edit /T scribbles via the tree diagram: dump to text, annotate, then apply back.
 # Append a quoted scribble after an element's `Role #objNum` to set it; matching
 # is keyed on the object number, so box-drawing/indentation need not be preserved.

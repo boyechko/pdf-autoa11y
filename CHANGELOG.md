@@ -8,6 +8,10 @@ Versioning](https://semver.org/).
 ## Unreleased
 
 ### Added
+- New `--dump-alt-text` and `--apply-alt-text <file>` options: dump every
+  `Figure` to a YAML file keyed by object number, write the alt text there,
+  and apply it back. `artifact: true` marks a decorative figure for removal on
+  the next run. See `docs/alt-text.md`.
 - Sidecar `skip-checks:` key leaves the named checks out of the pipeline.
   Unlike `checks:`, it doesn't pin the pipeline, so checks added to the
   defaults later still run. Combined with `checks:`, it drops the named

@@ -32,6 +32,7 @@ import net.boyechko.pdf.autoa11y.document.TreeSnapshot;
 import net.boyechko.pdf.autoa11y.file.PdfCustodian;
 import net.boyechko.pdf.autoa11y.file.SafeOutput;
 import net.boyechko.pdf.autoa11y.file.VersionInfo;
+import net.boyechko.pdf.autoa11y.tools.AltTextEditor;
 import net.boyechko.pdf.autoa11y.tools.DestinationLister;
 import net.boyechko.pdf.autoa11y.tools.OutlineEditor;
 import net.boyechko.pdf.autoa11y.tools.TreeDiagram;
@@ -67,6 +68,8 @@ public class Cli {
             boolean dumpOutline,
             Path annotateTreePath,
             Path applyOutlinePath,
+            boolean dumpAltText,
+            Path applyAltTextPath,
             Path reportPath,
             Path remediationLogPath,
             VerbosityLevel verbosity,
@@ -88,6 +91,7 @@ public class Cli {
                     && treeFormat == null
                     && !listDestinations
                     && !dumpOutline
+                    && !dumpAltText
                     && !createSidecar
                     && outputPath == null) {
                 throw new IllegalArgumentException("Output path is required");
@@ -151,6 +155,14 @@ public class Cli {
         }
         if (config.applyOutlinePath() != null) {
             applyOutline(config);
+            return;
+        }
+        if (config.dumpAltText()) {
+            dumpAltText(config);
+            return;
+        }
+        if (config.applyAltTextPath() != null) {
+            applyAltText(config);
             return;
         }
 
@@ -484,6 +496,46 @@ public class Cli {
         }
     }
 
+    /** Prints the alt text of the input PDF's Figure elements as YAML. */
+    private static void dumpAltText(CLIConfig config) {
+        try {
+            PdfCustodian custodian = new PdfCustodian(config.inputPath(), config.password());
+            try (PdfDocument pdfDoc = custodian.openForReading()) {
+                System.out.print(AltTextEditor.dumpToString(pdfDoc));
+            }
+        } catch (Exception e) {
+            System.err.println("✗ Failed to read PDF: " + e.getMessage());
+            System.exit(1);
+        }
+    }
+
+    /** Sets Figure alt text in the input PDF from the supplied YAML file. */
+    private static void applyAltText(CLIConfig config) {
+        try {
+            PdfCustodian custodian = new PdfCustodian(config.inputPath(), config.password());
+            String content = Files.readString(config.applyAltTextPath());
+            AltTextEditor.ApplyResult result =
+                    custodian.modifyAndSave(
+                            config.outputPath(),
+                            pdfDoc ->
+                                    AltTextEditor.applyFromString(
+                                            pdfDoc, content, msg -> logger().warn(msg)));
+            if (config.verbosity().shouldShow(VerbosityLevel.NORMAL)) {
+                System.out.printf(
+                        "Alt text applied: %d updated, %d unchanged, %d marked for artifact,"
+                                + " %d still blank (%d unmatched)%n",
+                        result.updated(),
+                        result.unchanged(),
+                        result.artifacted(),
+                        result.pending(),
+                        result.unmatched());
+            }
+        } catch (Exception e) {
+            System.err.println("✗ Failed to apply alt text: " + e.getMessage());
+            System.exit(1);
+        }
+    }
+
     /** Prints the named destinations of the input PDF to the console. */
     private static void listDestinations(CLIConfig config) {
         try {
@@ -525,6 +577,8 @@ public class Cli {
                 b.annotateTreePath = Paths.get(args[i].substring("--annotate-tree=".length()));
             } else if (args[i].startsWith("--apply-outline=")) {
                 b.applyOutlinePath = Paths.get(args[i].substring("--apply-outline=".length()));
+            } else if (args[i].startsWith("--apply-alt-text=")) {
+                b.applyAltTextPath = Paths.get(args[i].substring("--apply-alt-text=".length()));
             } else if (args[i].startsWith("--scope=")) {
                 b.scopeObjNum = parseObjNum(args[i].substring("--scope=".length()));
             } else if (args[i].startsWith("--sidecar=")) {
@@ -582,6 +636,14 @@ public class Cli {
                             throw new CLIException("File path not specified after --apply-outline");
                         }
                     }
+                    case "--apply-alt-text" -> {
+                        if (i + 1 < args.length) {
+                            b.applyAltTextPath = Paths.get(args[++i]);
+                        } else {
+                            throw new CLIException(
+                                    "File path not specified after --apply-alt-text");
+                        }
+                    }
                     case "--scope" -> {
                         if (i + 1 < args.length) {
                             b.scopeObjNum = parseObjNum(args[++i]);
@@ -603,6 +665,7 @@ public class Cli {
                     case "--dump-tree" -> b.chooseTreeFormat(TreeFormat.BOX);
                     case "--list-destinations" -> b.listDestinations = true;
                     case "--dump-outline" -> b.dumpOutline = true;
+                    case "--dump-alt-text" -> b.dumpAltText = true;
                     case "--create-sidecar" -> b.createSidecar = true;
                     case "-f", "--force" -> b.forceSave = true;
                     case "-a", "--analyze" -> b.analyzeOnly = true;
@@ -661,6 +724,8 @@ public class Cli {
         boolean dumpOutline;
         Path annotateTreePath;
         Path applyOutlinePath;
+        boolean dumpAltText;
+        Path applyAltTextPath;
         boolean generateReport;
         Path reportPath;
         boolean noRemediationLog;
@@ -718,6 +783,8 @@ public class Cli {
                     dumpOutline,
                     annotateTreePath,
                     applyOutlinePath,
+                    dumpAltText,
+                    applyAltTextPath,
                     reportPath,
                     remediationLogPath,
                     verbosity,
@@ -735,6 +802,7 @@ public class Cli {
                     || treeFormat != null
                     || listDestinations
                     || dumpOutline
+                    || dumpAltText
                     || createSidecar) {
                 return;
             }
@@ -900,6 +968,10 @@ public class Cli {
                 + "                          a changed role becomes a !SET_ROLE scribble\n"
                 + "  --apply-outline <file>  Replace the document outline with the contents of\n"
                 + "                          <file> (see docs/outline-editor.md for format)\n"
+                + "  --dump-alt-text   Print Figure alt text as YAML keyed by object number\n"
+                + "                    and exit\n"
+                + "  --apply-alt-text <file>  Set Figure alt text from an edited --dump-alt-text\n"
+                + "                           file (see docs/alt-text.md for format)\n"
                 + "  --create-sidecar  Create a template sidecar config file and exit\n"
                 + "  --sidecar <file>  Use this sidecar config instead of <basename>.autoa11y.yaml\n"
                 + "  --skip-checks <names>       Skip specific checks (comma-separated class names)\n"
