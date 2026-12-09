@@ -79,7 +79,7 @@ Each check runs as its own pipeline step, in the order defined by
 | Mistagged List | Detects bulleted content that should be lists | Wraps in (sub)list structure, merging split lists | `MistaggedListCheck` |
 | Adjacent Lists | Detects adjacent sibling lists | Merges each run into its first list | `AdjacentListsCheck` |
 | Unmarked List Item (*optional*) | Detects list items without a bullet or number | Marks them `!BREAK_OUT` for the next run | `UnmarkedListItemCheck` |
-| Irregular TOC | Detects TOC contents not nested into a TOCI hierarchy | Rebuilds entries as `TOCI`, nesting by indentation | `IrregularTocCheck` |
+| Irregular TOC | Detects TOC contents not nested into a TOCI hierarchy, and several entries fused into one `TOCI` | Rebuilds entries as `TOCI`, nesting by indentation; fused entries manual | `IrregularTocCheck` |
 
 ### Figures and tables
 

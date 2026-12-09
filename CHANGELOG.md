@@ -8,6 +8,10 @@ Versioning](https://semver.org/).
 ## Unreleased
 
 ### Added
+- `IrregularTocCheck` now also warns when a TOC already in `TOCI` form has
+  several entries fused into one `TOCI`, judged by a line that stops short
+  of the margin with room for the next line's first word. Warning only; no
+  automatic fix.
 - `!ADD_CHILD` and `!ADD_PARENT` templates can now be written as Emmet
   abbreviations, so nesting needs no closing brackets: `Reference>Link>P`,
   or `LI*3>LBody{$}` for one list item per kid. Bracket notation still
