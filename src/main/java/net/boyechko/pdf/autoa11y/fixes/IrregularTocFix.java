@@ -13,6 +13,8 @@ import java.util.Set;
 import net.boyechko.pdf.autoa11y.document.DocContext;
 import net.boyechko.pdf.autoa11y.document.Link;
 import net.boyechko.pdf.autoa11y.document.Tag;
+import net.boyechko.pdf.autoa11y.document.TagSchema;
+import net.boyechko.pdf.autoa11y.document.TagType;
 import net.boyechko.pdf.autoa11y.issue.IssueFix;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -50,6 +52,8 @@ public final class IrregularTocFix implements IssueFix {
 
     /** Minimum indent (pt) for an entry to open a deeper rung. */
     private static final float INDENT_THRESHOLD = 10.0f;
+
+    private static final TagSchema schema = TagSchema.loadDefault();
 
     private final PdfStructElem toc;
     private int entryCount;
@@ -285,7 +289,7 @@ public final class IrregularTocFix implements IssueFix {
             toci.addKid(para);
 
             for (Item item : entry.items) {
-                Tag.of(item.elem()).moveTo(Tag.of(para));
+                moveIntoParagraph(item.elem(), para);
             }
             if (entry.isOneLink() && entry.links().size() > 1) {
                 new MergeSplitLinksFix(entry.links()).apply(ctx);
@@ -295,6 +299,21 @@ public final class IrregularTocFix implements IssueFix {
         for (PdfStructElem old : vacated) {
             Tag.of(old).pruneIfEmpty();
         }
+    }
+
+    /**
+     * Moves an entry's element into its TOCI paragraph. An inline element such as a Link moves
+     * whole; a block-level one such as a bare P would nest inside the paragraph, so only its
+     * contents move and the emptied element is dropped.
+     */
+    private static void moveIntoParagraph(PdfStructElem elem, PdfStructElem para) {
+        Tag tag = Tag.of(elem);
+        if (schema.hasType(tag.role(), TagType.INLINE)) {
+            tag.moveTo(Tag.of(para));
+            return;
+        }
+        tag.moveKidsTo(Tag.of(para));
+        tag.remove();
     }
 
     /**

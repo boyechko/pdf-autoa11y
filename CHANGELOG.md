@@ -112,6 +112,9 @@ Versioning](https://semver.org/).
   abbreviations; see `docs/remediation-log.md`.
 
 ### Fixed
+- `IrregularTocCheck` no longer nests a `P` inside each entry's `P` when the
+  TOC was tagged as bare paragraphs; the entry's content goes straight into
+  the `TOCI`'s single `P`.
 - An `OK` scribble now shields its element from every fix. Checks that
   inspect an element's kids could still merge, move or remove a verified
   kid, e.g. merging a verified paragraph with its neighbor; such fixes are
