@@ -114,7 +114,8 @@ Versioning](https://semver.org/).
 ### Fixed
 - `IrregularTocCheck` no longer nests a `P` inside each entry's `P` when the
   TOC was tagged as bare paragraphs; the entry's content goes straight into
-  the `TOCI`'s single `P`.
+  the `TOCI`'s single `P`. Empty leftover elements in the TOC no longer
+  join the entries on either side of them into one.
 - An `OK` scribble now shields its element from every fix. Checks that
   inspect an element's kids could still merge, move or remove a verified
   kid, e.g. merging a verified paragraph with its neighbor; such fixes are

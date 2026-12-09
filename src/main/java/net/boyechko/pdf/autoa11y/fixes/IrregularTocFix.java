@@ -93,6 +93,11 @@ public final class IrregularTocFix implements IssueFix {
 
     private static void collectInto(PdfStructElem elem, DocContext ctx, List<Item> out) {
         for (Tag kid : Tag.of(elem).children()) {
+            if (kid.kids().isEmpty()) {
+                // A husk has no bounds, so as an item it would join the lines on either side
+                kid.remove();
+                continue;
+            }
             if (!isEntryContent(kid.elem())) {
                 collectInto(kid.elem(), ctx, out);
                 continue;
