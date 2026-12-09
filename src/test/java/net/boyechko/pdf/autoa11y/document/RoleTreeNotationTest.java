@@ -9,61 +9,26 @@ import org.junit.jupiter.api.Test;
 
 class RoleTreeNotationTest {
     @Test
-    void parsesEmptyElement() {
-        List<TreeNode<String>> nodes = RoleTreeNotation.parse("Note[]");
-
-        assertEquals(1, nodes.size());
-        assertEquals("Note", nodes.get(0).value());
-        assertTrue(nodes.get(0).children().isEmpty());
+    void formatsLeafWithEmptyBrackets() {
+        assertEquals("Note[]", RoleTreeNotation.format(new TreeNode<>("Note", List.of())));
     }
 
     @Test
-    void parsesNestedElements() {
-        List<TreeNode<String>> nodes = RoleTreeNotation.parse("Reference[Lbl[]]");
+    void formatsSiblingsSeparatedByCommaAndSpace() {
+        TreeNode<String> tree =
+                new TreeNode<>(
+                        "L",
+                        List.of(
+                                new TreeNode<>(
+                                        "LI",
+                                        List.of(
+                                                new TreeNode<>("Lbl", List.of()),
+                                                new TreeNode<>(
+                                                        "LBody",
+                                                        List.of(
+                                                                new TreeNode<>(
+                                                                        "P", List.of())))))));
 
-        assertEquals(1, nodes.size());
-        assertEquals("Reference", nodes.get(0).value());
-        assertEquals(1, nodes.get(0).children().size());
-        assertEquals("Lbl", nodes.get(0).children().get(0).value());
-    }
-
-    @Test
-    void parsesSiblingElements() {
-        List<TreeNode<String>> nodes = RoleTreeNotation.parse("Lbl[],LBody[]");
-
-        assertEquals(2, nodes.size());
-        assertEquals("Lbl", nodes.get(0).value());
-        assertEquals("LBody", nodes.get(1).value());
-    }
-
-    @Test
-    void parsesDeeplyNested() {
-        List<TreeNode<String>> nodes = RoleTreeNotation.parse("L[LI[Lbl[],LBody[P[]]]]");
-
-        assertEquals(1, nodes.size());
-        TreeNode<String> l = nodes.get(0);
-        assertEquals("L", l.value());
-        TreeNode<String> li = l.children().get(0);
-        assertEquals("LI", li.value());
-        assertEquals(2, li.children().size());
-        assertEquals("Lbl", li.children().get(0).value());
-        assertEquals("LBody", li.children().get(1).value());
-        assertEquals("P", li.children().get(1).children().get(0).value());
-    }
-
-    @Test
-    void roundTripsWithFormatting() {
-        String[] expressions = {
-            "Note[]", "Reference[Lbl[]]", "L[LI[Lbl[], LBody[P[]]]]",
-        };
-        for (String expr : expressions) {
-            List<TreeNode<String>> nodes = RoleTreeNotation.parse(expr);
-            String result =
-                    nodes.size() == 1
-                            ? RoleTreeNotation.format(nodes.get(0))
-                            : String.join(
-                                    ", ", nodes.stream().map(RoleTreeNotation::format).toList());
-            assertEquals(expr, result, "Round-trip failed for: " + expr);
-        }
+        assertEquals("L[LI[Lbl[], LBody[P[]]]]", RoleTreeNotation.format(tree));
     }
 }

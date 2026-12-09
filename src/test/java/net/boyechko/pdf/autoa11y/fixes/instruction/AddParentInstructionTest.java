@@ -107,6 +107,24 @@ class AddParentInstructionTest extends PdfTestBase {
     }
 
     @Test
+    void addParentRejectsKidRange() throws Exception {
+        try (PdfDocument pdfDoc = new PdfDocument(new PdfWriter(testOutputStream()))) {
+            pdfDoc.setTagged();
+            PdfStructTreeRoot root = pdfDoc.getStructTreeRoot();
+            PdfStructElem document = new PdfStructElem(pdfDoc, PdfName.Document);
+            root.addKid(document);
+
+            PdfStructElem span = new PdfStructElem(pdfDoc, PdfName.Span);
+            document.addKid(span);
+
+            DocContext ctx = new DocContext(pdfDoc);
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> new ScribbledInstructionFix(span, "!ADD_PARENT Note[1]").apply(ctx));
+        }
+    }
+
+    @Test
     void addParentReceiptNamesTheChain() throws Exception {
         try (PdfDocument pdfDoc = new PdfDocument(new PdfWriter(testOutputStream()))) {
             pdfDoc.setTagged();

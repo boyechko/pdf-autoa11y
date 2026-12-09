@@ -9,9 +9,9 @@ import java.util.ArrayList;
 import java.util.List;
 import net.boyechko.pdf.autoa11y.document.DocContext;
 import net.boyechko.pdf.autoa11y.document.RoleMap;
-import net.boyechko.pdf.autoa11y.document.RoleTreeNotation;
 import net.boyechko.pdf.autoa11y.document.Tag;
-import net.boyechko.pdf.autoa11y.document.TreeNode;
+import net.boyechko.pdf.autoa11y.fixes.instruction.TagTemplate.NewStructure;
+import net.boyechko.pdf.autoa11y.fixes.instruction.TagTemplate.Wrapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -31,13 +31,13 @@ record AddParentInstruction(String tagExpr) implements ScribbledInstruction {
             return null;
         }
 
-        List<TreeNode<String>> nodes = RoleTreeNotation.parse(tagExpr);
-        if (nodes.size() != 1) {
+        List<Wrapper> wrappers = TagTemplate.parse(tagExpr);
+        if (wrappers.size() != 1) {
             throw new IllegalArgumentException(
                     "!ADD_PARENT requires exactly one wrapper chain root, got: " + tagExpr);
         }
 
-        List<String> chain = linearChain(nodes.get(0));
+        List<String> chain = linearChain(wrappers.get(0));
 
         // Build the chain top-down: each wrapper must have /P set (via addKid on its own
         // parent) before we can addKid into it.
@@ -59,24 +59,27 @@ record AddParentInstruction(String tagExpr) implements ScribbledInstruction {
     }
 
     /**
-     * Flattens a linear chain of single-child nodes into a list of role names, outermost first.
-     * Rejects branching (more than one child at any level).
+     * Flattens a linear chain of single-child wrappers into a list of role names, outermost first.
+     * Rejects branching (more than one child at any level) and kid ranges.
      */
-    private List<String> linearChain(TreeNode<String> root) {
+    private List<String> linearChain(Wrapper root) {
         List<String> names = new ArrayList<>();
-        TreeNode<String> current = root;
+        Wrapper current = root;
         while (true) {
-            names.add(current.value());
-            List<TreeNode<String>> kids = current.children();
-            if (kids.isEmpty()) {
+            if (!(current instanceof NewStructure ns)) {
+                throw new IllegalArgumentException(
+                        "!ADD_PARENT takes no kid ranges, got: " + tagExpr);
+            }
+            names.add(ns.tag());
+            if (ns.children().isEmpty()) {
                 return names;
             }
-            if (kids.size() > 1) {
+            if (ns.children().size() > 1) {
                 throw new IllegalArgumentException(
                         "!ADD_PARENT requires a linear chain (one child per level), got: "
                                 + tagExpr);
             }
-            current = kids.get(0);
+            current = ns.children().get(0);
         }
     }
 }
