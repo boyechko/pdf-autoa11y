@@ -35,9 +35,7 @@ mvn test -Dtest=TagSingleChildFixTest
 mvn test -Dtest=TagSingleChildFixTest#testMethodName
 
 # Run integration tests (disabled by default)
-mvn test -Dgroups=GoalDriven \
-         -Dmaven-surefire-plugin.excludedGroups= \
-         -DargLine="-Dorg.slf4j.simpleLogger.defaultLogLevel=info"
+mvn test -Dgroups=GoalDriven -Dmaven-surefire-plugin.excludedGroups=
 
 # Format code (Google Java Format - AOSP style)
 mvn spotless:apply
