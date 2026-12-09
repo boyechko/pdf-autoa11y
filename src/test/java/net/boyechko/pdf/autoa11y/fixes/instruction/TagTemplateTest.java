@@ -10,6 +10,9 @@ import net.boyechko.pdf.autoa11y.fixes.instruction.TagTemplate.NewStructure;
 import net.boyechko.pdf.autoa11y.fixes.instruction.TagTemplate.WrapRange;
 import net.boyechko.pdf.autoa11y.fixes.instruction.TagTemplate.Wrapper;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class TagTemplateTest {
 
@@ -104,6 +107,53 @@ class TagTemplateTest {
     @Test
     void rejectsDescendingRange() {
         assertThrows(IllegalArgumentException.class, () -> TagTemplate.parse("LBody[3..2]"));
+    }
+
+    // --- Emmet syntax: each abbreviation must equal its bracket form -----
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(
+            delimiter = '|',
+            value = {
+                "Lbl+LBody                | Lbl[], LBody[]",
+                "Lbl{1}+LBody{2..}        | Lbl[1], LBody[2..]",
+                "TD>Caption               | TD[Caption[]]",
+                "LI*3>LBody{$}            | LI[LBody[1]], LI[LBody[2]], LI[LBody[3]]",
+                "Note                     | Note[]",
+                "Reference>Link>P         | Reference[Link[P[]]]",
+                "Lbl{1}+Note+LBody{2..}   | Lbl[1], Note[], LBody[2..]",
+                "LBody{2..4}              | LBody[2..4]",
+                "L>LI>Lbl+LBody>P^^Caption | L[LI[Lbl[], LBody[P[]]], Caption[]]",
+                "L>LI>P^LI>P              | L[LI[P[]], LI[P[]]]",
+                "(LI>Lbl+LBody)*2         | LI[Lbl[], LBody[]], LI[Lbl[], LBody[]]",
+                "(LI>LBody{$})*2+Note     | LI[LBody[1]], LI[LBody[2]], Note[]",
+                "L>(LI>P)+Caption         | L[LI[P[]], Caption[]]",
+                "LI{$}*2                  | LI[1], LI[2]",
+                "LBody{$}                 | LBody[1]",
+                "Note^^Span               | Note[], Span[]",
+                "LI > LBody > P           | LI[LBody[P[]]]",
+            })
+    void emmetAbbreviationMatchesBracketForm(String emmet, String bracket) {
+        assertEquals(TagTemplate.parse(bracket), TagTemplate.parse(emmet));
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "LBody{1}>P", // a kid range cannot also have children
+                "(LI)>P", // child of a group is ambiguous
+                "LI*", // missing repeat count
+                "LI*0",
+                "LI{1", // unclosed brace
+                "(LI", // unclosed group
+                "LI)", // stray close
+                "LI>", // dangling operator
+                "{1}", // missing tag name
+                "LI*2*3", // repeat given twice
+                "LI x5", // whitespace inside a tag name
+            })
+    void rejectsMalformedEmmet(String emmet) {
+        assertThrows(IllegalArgumentException.class, () -> TagTemplate.parse(emmet));
     }
 
     private static NewStructure leaf(String tag) {

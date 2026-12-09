@@ -14,6 +14,8 @@ import net.boyechko.pdf.autoa11y.PdfTestBase;
 import net.boyechko.pdf.autoa11y.document.DocContext;
 import net.boyechko.pdf.autoa11y.document.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class AddChildInstructionTest extends PdfTestBase {
 
@@ -307,8 +309,13 @@ class AddChildInstructionTest extends PdfTestBase {
         }
     }
 
-    @Test
-    void addChildrenAllowsRangeRefInsideNestedWrapper() throws Exception {
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "!ADD_CHILDREN LI[LBody[1]], LI[LBody[2]], LI[LBody[3]]",
+                "!ADD_CHILDREN LI*3>LBody{$}"
+            })
+    void addChildrenAllowsRangeRefInsideNestedWrapper(String scribble) throws Exception {
         try (PdfDocument pdfDoc = new PdfDocument(new PdfWriter(testOutputStream()))) {
             pdfDoc.setTagged();
             var page = pdfDoc.addNewPage();
@@ -323,8 +330,7 @@ class AddChildInstructionTest extends PdfTestBase {
             }
 
             DocContext ctx = new DocContext(pdfDoc);
-            new ScribbledInstructionFix(l, "!ADD_CHILDREN LI[LBody[1]], LI[LBody[2]], LI[LBody[3]]")
-                    .apply(ctx);
+            new ScribbledInstructionFix(l, scribble).apply(ctx);
 
             var kids = l.getKids();
             assertEquals(3, kids.size());

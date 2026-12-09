@@ -8,6 +8,10 @@ Versioning](https://semver.org/).
 ## Unreleased
 
 ### Added
+- `!ADD_CHILD` and `!ADD_PARENT` templates can now be written as Emmet
+  abbreviations, so nesting needs no closing brackets: `Reference>Link>P`,
+  or `LI*3>LBody{$}` for one list item per kid. Bracket notation still
+  works. See `docs/scribbled-instructions.md`.
 - New `--dump-alt-text` and `--apply-alt-text <file>` options: dump every
   `Figure` to a YAML file keyed by object number, write the alt text there,
   and apply it back. `artifact: true` marks a decorative figure for removal on

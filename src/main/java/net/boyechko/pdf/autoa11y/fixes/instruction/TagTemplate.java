@@ -6,9 +6,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Parser for the tag templates taken by {@code !ADD_CHILD} and {@code !ADD_PARENT}, e.g. {@code
- * Lbl[1], LBody[2..]}. Produces a list of top-level {@link Wrapper}s; the grammar is documented in
- * {@code docs/scribbled-instructions.md}.
+ * Parser for the tag templates taken by {@code !ADD_CHILD} and {@code !ADD_PARENT}, in bracket
+ * notation ({@code Lbl[1], LBody[2..]}) or as an Emmet abbreviation ({@code Lbl{1}+LBody{2..}}; see
+ * {@link EmmetAbbreviation}). Both produce the same list of top-level {@link Wrapper}s; the grammar
+ * is documented in {@code docs/scribbled-instructions.md}.
  */
 final class TagTemplate {
     private TagTemplate() {}
@@ -27,8 +28,11 @@ final class TagTemplate {
         static final int OPEN_END = Integer.MAX_VALUE;
     }
 
-    /** Parses a template into its top-level wrappers. */
+    /** Parses a template into its top-level wrappers; brackets or commas mean bracket notation. */
     static List<Wrapper> parse(String expr) {
+        if (expr.indexOf('[') < 0 && expr.indexOf(',') < 0) {
+            return EmmetAbbreviation.parse(expr);
+        }
         int[] pos = {0};
         List<Wrapper> out = parseWrapperList(expr, pos);
         if (pos[0] < expr.length()) {
@@ -103,7 +107,17 @@ final class TagTemplate {
         return result;
     }
 
-    private static Wrapper parseRangeWrapper(String tag, String expr, int[] pos) {
+    /** Parses a whole kid range, e.g. {@code 2..4}, as the body of a {@code tag} wrapper. */
+    static WrapRange parseRange(String tag, String text) {
+        int[] pos = {0};
+        WrapRange range = parseRangeWrapper(tag, text, pos);
+        if (pos[0] < text.length()) {
+            throw new IllegalArgumentException("Malformed kid range '" + text + "'");
+        }
+        return range;
+    }
+
+    private static WrapRange parseRangeWrapper(String tag, String expr, int[] pos) {
         skipSpaces(expr, pos);
         int from = parseInt(expr, pos);
         int to = from;

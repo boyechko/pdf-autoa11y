@@ -13,6 +13,8 @@ import net.boyechko.pdf.autoa11y.PdfTestBase;
 import net.boyechko.pdf.autoa11y.document.DocContext;
 import net.boyechko.pdf.autoa11y.document.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class AddParentInstructionTest extends PdfTestBase {
 
@@ -62,8 +64,9 @@ class AddParentInstructionTest extends PdfTestBase {
         }
     }
 
-    @Test
-    void addParentsBuildsNestedWrapperChain() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {"!ADD_PARENTS Reference[Link[P[]]]", "!ADD_PARENTS Reference>Link>P"})
+    void addParentsBuildsNestedWrapperChain(String scribble) throws Exception {
         try (PdfDocument pdfDoc = new PdfDocument(new PdfWriter(testOutputStream()))) {
             pdfDoc.setTagged();
             PdfStructTreeRoot root = pdfDoc.getStructTreeRoot();
@@ -74,7 +77,7 @@ class AddParentInstructionTest extends PdfTestBase {
             document.addKid(span);
 
             DocContext ctx = new DocContext(pdfDoc);
-            new ScribbledInstructionFix(span, "!ADD_PARENTS Reference[Link[P[]]]").apply(ctx);
+            new ScribbledInstructionFix(span, scribble).apply(ctx);
 
             PdfStructElem p = (PdfStructElem) span.getParent();
             assertEquals("P", p.getRole().getValue());

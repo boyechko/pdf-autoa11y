@@ -36,6 +36,29 @@ can be empty (creating new structure) or reference existing kids by
 index to redistribute them. Ranges must be ascending, contiguous,
 and cover every existing kid exactly once.
 
+A template can be written as an [Emmet
+abbreviation](https://docs.emmet.io/abbreviations/syntax/) or in
+bracket notation. A template containing `[` or `,` is read as bracket
+notation; any other is read as Emmet.
+
+**Emmet notation** supports Emmet's structural operators. Emmet's text
+slot `{...}` holds a kid range here instead of text:
+
+| Syntax | Meaning |
+|---|---|
+| `A>B` | `B` is a child of `A` |
+| `A+B` | `B` is a sibling of `A` |
+| `A>B^C` | `^` climbs one level up, so `C` is a sibling of `A` |
+| `(A>B)+C` | Groups a subtree |
+| `A*N` | Repeats `A` (or a group) `N` times |
+| `A{N}`, `A{N..M}`, `A{N..}` | `A` wraps kid `N`, kids `N` to `M`, or kids `N` to the last |
+| `$` | Inside `{...}`, the count of the nearest repeat |
+
+A wrapper with a kid range cannot have children, and `>` cannot
+follow a group. Spaces around operators are ignored.
+
+**Bracket notation:**
+
 ```text
 Template  := Wrapper { "," Wrapper }
 Wrapper   := TagName "[" Body "]"
@@ -52,31 +75,28 @@ regardless of nesting depth.
 
 **Examples:**
 
-| Scribble | Before | After |
-|---|---|---|
-| `!ADD_CHILDREN Lbl[], LBody[]` | `LI[]` | `LI[Lbl[], LBody[]]` |
-| `!ADD_CHILDREN Lbl[1], LBody[2..]` | `LI[MCR₁, MCR₂, MCR₃]` | `LI[Lbl[MCR₁], LBody[MCR₂, MCR₃]]` |
-| `!ADD_CHILDREN Lbl[1], LBody[2..]` | `LI[MCR₁, MCR₂, P[MCR₃]]` | `LI[Lbl[MCR₁], LBody[MCR₂, P[MCR₃]]]` |
-| `!ADD_CHILDREN TD[Caption[]]` | `TR[]` | `TR[TD[Caption[]]]` |
-| `!ADD_CHILDREN LI[LBody[1]], LI[LBody[2]], LI[LBody[3]]` | `L[MCR₁, MCR₂, MCR₃]` | `L[LI[LBody[MCR₁]], LI[LBody[MCR₂]], LI[LBody[MCR₃]]]` |
+| Emmet | Brackets | Before | After |
+|---|---|---|---|
+| `Lbl+LBody` | `Lbl[], LBody[]` | `LI[]` | `LI[Lbl[], LBody[]]` |
+| `Lbl{1}+LBody{2..}` | `Lbl[1], LBody[2..]` | `LI[MCR₁, MCR₂, MCR₃]` | `LI[Lbl[MCR₁], LBody[MCR₂, MCR₃]]` |
+| `Lbl{1}+LBody{2..}` | `Lbl[1], LBody[2..]` | `LI[MCR₁, MCR₂, P[MCR₃]]` | `LI[Lbl[MCR₁], LBody[MCR₂, P[MCR₃]]]` |
+| `TD>Caption` | `TD[Caption[]]` | `TR[]` | `TR[TD[Caption[]]]` |
+| `LI*3>LBody{$}` | `LI[LBody[1]], LI[LBody[2]], LI[LBody[3]]` | `L[MCR₁, MCR₂, MCR₃]` | `L[LI[LBody[MCR₁]], LI[LBody[MCR₂]], LI[LBody[MCR₃]]]` |
 
 ## !ADD_PARENT \<chain\> / !ADD_PARENTS \<chain\>
 
-Wraps the scribbled element in a chain of new parent elements.
-The chain must be linear (one child per level); branching is
-rejected. The element is inserted as the only child of the
-innermost wrapper.
-
-```text
-Chain     := TagName "[" [ Chain ] "]"
-```
+Wraps the scribbled element in a chain of new parent elements,
+written in either notation of `!ADD_CHILD` (`>` in Emmet, nested
+brackets otherwise). The chain must be linear (one child per level)
+and cannot use kid ranges; branching is rejected. The element is
+inserted as the only child of the innermost wrapper.
 
 **Examples:**
 
-| Scribble | Before | After |
-|---|---|---|
-| `!ADD_PARENT Note[]` | `P[Span]` | `P[Note[Span]]` |
-| `!ADD_PARENTS Reference[Link[P[]]]` | `Sect[Span]` | `Sect[Reference[Link[P[Span]]]]` |
+| Emmet | Brackets | Before | After |
+|---|---|---|---|
+| `!ADD_PARENT Note` | `!ADD_PARENT Note[]` | `P[Span]` | `P[Note[Span]]` |
+| `!ADD_PARENTS Reference>Link>P` | `!ADD_PARENTS Reference[Link[P[]]]` | `Sect[Span]` | `Sect[Reference[Link[P[Span]]]]` |
 
 ## !ARTIFACT
 
