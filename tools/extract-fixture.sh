@@ -82,7 +82,8 @@ fi
 
 echo "==> remediating and writing the goal"
 mkdir -p "$WORK/out"
-./pdf-autoa11y --only-checks="$CHECK" "$WORK/clean.pdf" "$WORK/out/" >/dev/null 2>&1
+# --force: a fixture of issues no fix can resolve still needs a PDF to dump.
+./pdf-autoa11y --force --only-checks="$CHECK" "$WORK/clean.pdf" "$WORK/out/" >/dev/null 2>&1
 REMEDIATED=$(find "$WORK/out" -name '*.pdf' -print -quit)
 [ -n "$REMEDIATED" ] || { echo "remediation produced no PDF" >&2; exit 1; }
 
