@@ -150,6 +150,10 @@ tagging differs from the outline:
 | stray | In a separate list from its sibling items |
 | mis-nested | Indented, but not in a sublist under its parent item |
 
+Each mistagged list is reported once. Where the list cannot be rebuilt from
+its outline, the fixes for its individual elements still run, but the list
+stays in manual review.
+
 ## StructTreeOrderCheck
 
 The structure tree order check sorts siblings by where their earliest

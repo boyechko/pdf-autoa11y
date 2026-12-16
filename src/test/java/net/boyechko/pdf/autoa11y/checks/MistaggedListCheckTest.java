@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import net.boyechko.pdf.autoa11y.PdfTestBase;
 import net.boyechko.pdf.autoa11y.checks.MistaggedListCheck.BulletLine;
+import net.boyechko.pdf.autoa11y.checks.MistaggedListCheck.Finding;
 import net.boyechko.pdf.autoa11y.checks.MistaggedListCheck.MismatchedLists;
 import net.boyechko.pdf.autoa11y.checks.MistaggedListCheck.MismatchedLists.OwnedLine;
 import net.boyechko.pdf.autoa11y.document.Content;
@@ -28,9 +29,11 @@ import net.boyechko.pdf.autoa11y.document.RoleMap;
 import net.boyechko.pdf.autoa11y.document.StructTree;
 import net.boyechko.pdf.autoa11y.document.Tag;
 import net.boyechko.pdf.autoa11y.fixes.FoldIntoPreviousItemFix;
+import net.boyechko.pdf.autoa11y.fixes.RepairListFix;
 import net.boyechko.pdf.autoa11y.fixes.SplitIntoSublistFix;
 import net.boyechko.pdf.autoa11y.fixes.WrapBulletedRunInList;
 import net.boyechko.pdf.autoa11y.issue.Issue;
+import net.boyechko.pdf.autoa11y.issue.IssueFix;
 import net.boyechko.pdf.autoa11y.issue.IssueType;
 import net.boyechko.pdf.autoa11y.validation.StructTreeWalker;
 import org.junit.jupiter.api.Test;
@@ -128,8 +131,7 @@ class MistaggedListCheckTest extends PdfTestBase {
 
             walkWith(pdfDoc, check);
 
-            assertEquals(
-                    reported, issuesByObjNum(check, IssueType.LIST_ITEMS_LUMPED).containsKey(43));
+            assertEquals(reported, findingsByObjNum(check).containsKey(43));
         }
     }
 
@@ -149,16 +151,15 @@ class MistaggedListCheckTest extends PdfTestBase {
 
             walkWith(pdfDoc, check);
 
-            Map<Integer, String> lumped = issuesByObjNum(check, IssueType.LIST_ITEMS_LUMPED);
+            Map<Integer, Finding> lumped = findingsByObjNum(check);
             assertTrue(lumped.containsKey(43));
             assertFalse(lumped.containsKey(Tag.of(note).objNum()));
-            Issue issue =
-                    check.getIssues().stream()
-                            .filter(i -> i.type() == IssueType.LIST_ITEMS_LUMPED)
+            Finding finding =
+                    check.findings().stream()
                             .filter(i -> Integer.valueOf(43).equals(i.where().objNum()))
                             .findFirst()
                             .orElseThrow();
-            assertNull(issue.fix(), "Inline markup requires manual review");
+            assertNull(finding.fix(), "Inline markup requires manual review");
         }
     }
 
@@ -171,13 +172,12 @@ class MistaggedListCheckTest extends PdfTestBase {
                         new PdfReader(LUMPED_PDF.toString()), new PdfWriter(testOutputStream()))) {
             MistaggedListCheck check = new MistaggedListCheck();
             walkWith(pdfDoc, check);
-            Issue issue =
-                    check.getIssues().stream()
-                            .filter(i -> i.type() == IssueType.LIST_ITEMS_LUMPED)
+            Finding finding =
+                    check.findings().stream()
                             .filter(i -> Integer.valueOf(43).equals(i.where().objNum()))
                             .findFirst()
                             .orElseThrow();
-            issue.fix().apply(new DocContext(pdfDoc));
+            finding.fix().apply(new DocContext(pdfDoc));
 
             Tag list = Tag.of(elementByObjNum(pdfDoc, 43)).closest("L");
             DocContext after = new DocContext(pdfDoc);
@@ -194,8 +194,7 @@ class MistaggedListCheckTest extends PdfTestBase {
     void reportsLumpedItemsInsideAWellFormedList() throws Exception {
         // P #69 and P #72 are the sole paragraphs of two LIs in one list, yet between them
         // they lump nine items; the list looks well-formed from the structure alone.
-        Map<Integer, String> lumped =
-                issuesByObjNum(checkOf(LUMPED_PDF), IssueType.LIST_ITEMS_LUMPED);
+        Map<Integer, Finding> lumped = findingsByObjNum(checkOf(LUMPED_PDF));
 
         assertTrue(lumped.containsKey(69), "P #69 should be reported: " + lumped);
         assertTrue(lumped.containsKey(72), "P #72 should be reported: " + lumped);
@@ -205,15 +204,14 @@ class MistaggedListCheckTest extends PdfTestBase {
     void foldsLeadingLinesIntoPreviousItemAndNestsTheRest() throws Exception {
         // P #76 opens with a line finishing the item P #75 began, then runs ten hollow
         // sub-bullets. Splitting on the bullets alone would hand that line to the wrong item.
-        Issue issue =
-                checkOf(LUMPED_PDF).getIssues().stream()
-                        .filter(i -> i.type() == IssueType.LIST_ITEMS_LUMPED)
+        Finding finding =
+                checkOf(LUMPED_PDF).findings().stream()
                         .filter(i -> Integer.valueOf(76).equals(i.where().objNum()))
                         .findFirst()
                         .orElseThrow(() -> new AssertionError("P #76 not reported"));
 
-        assertTrue(issue.message().contains("10 lumped items"), issue.message());
-        assertInstanceOf(SplitIntoSublistFix.class, issue.fix());
+        assertTrue(finding.message().contains("10 lumped items"), finding.message());
+        assertInstanceOf(SplitIntoSublistFix.class, finding.fix());
     }
 
     @Test
@@ -241,15 +239,14 @@ class MistaggedListCheckTest extends PdfTestBase {
     void foldsLeadingLinesIntoThePreviousItemOfTheSameList() throws Exception {
         // P #82's bullets sit at P #79's own indent, so its opening line finishes #79's item
         // and the rest open the list's next items rather than a sublist of the one it continues.
-        Issue issue =
-                checkOf(CONTINUED_PDF).getIssues().stream()
-                        .filter(i -> i.type() == IssueType.LIST_ITEMS_LUMPED)
+        Finding finding =
+                checkOf(CONTINUED_PDF).findings().stream()
                         .filter(i -> Integer.valueOf(82).equals(i.where().objNum()))
                         .findFirst()
                         .orElseThrow(() -> new AssertionError("P #82 not reported"));
 
-        assertTrue(issue.message().contains("2 lumped items"), issue.message());
-        assertInstanceOf(FoldIntoPreviousItemFix.class, issue.fix());
+        assertTrue(finding.message().contains("2 lumped items"), finding.message());
+        assertInstanceOf(FoldIntoPreviousItemFix.class, finding.fix());
     }
 
     @Test
@@ -303,7 +300,6 @@ class MistaggedListCheckTest extends PdfTestBase {
         for (int objNum : List.of(47, 10069)) {
             Issue issue =
                     check.getIssues().stream()
-                            .filter(i -> i.type() == IssueType.LIST_ITEMS_LUMPED)
                             .filter(i -> Integer.valueOf(objNum).equals(i.where().objNum()))
                             .findFirst()
                             .orElseThrow(() -> new AssertionError("P #" + objNum + " unreported"));
@@ -315,22 +311,26 @@ class MistaggedListCheckTest extends PdfTestBase {
     void leavesContinuationOfALooseLumpForReview() throws Exception {
         // The item P #68 continues is lumped into P #67, a loose paragraph outside any list, so
         // neither folding into a list's previous item nor nesting under a lone opener applies.
-        MistaggedListCheck check = checkOf(CONTINUED_FROM_LOOSE_LUMP_PDF);
-
-        Issue issue =
-                check.getIssues().stream()
-                        .filter(i -> i.type() == IssueType.LIST_ITEMS_LUMPED)
-                        .filter(i -> Integer.valueOf(68).equals(i.where().objNum()))
+        // P #67's own lump can still be split, which leaves the list only partly repaired.
+        RepairListFix repair =
+                checkOf(CONTINUED_FROM_LOOSE_LUMP_PDF).getIssues().stream()
+                        .map(Issue::fix)
+                        .filter(fix -> fix instanceof RepairListFix)
+                        .map(RepairListFix.class::cast)
+                        .filter(fix -> touches(fix, 67))
                         .findFirst()
-                        .orElseThrow(() -> new AssertionError("P #68 unreported"));
-        assertNull(issue.fix(), "P #68 should be left for review");
+                        .orElseThrow(() -> new AssertionError("no repair for P #67's list"));
+
+        assertTrue(repair.isPartial(), "the list should stay in review");
+        assertTrue(
+                repair.steps().stream().noneMatch(step -> touches(step, 68)),
+                "P #68 should be left for review");
     }
 
     @Test
     void ignoresElementCoveringASingleBullet() throws Exception {
         // P #52, P #75 and P #89 are each one bulleted line: correctly one item apiece.
-        Map<Integer, String> lumped =
-                issuesByObjNum(checkOf(LUMPED_PDF), IssueType.LIST_ITEMS_LUMPED);
+        Map<Integer, Finding> lumped = findingsByObjNum(checkOf(LUMPED_PDF));
 
         assertFalse(lumped.containsKey(52), "P #52 covers one bullet: " + lumped);
         assertFalse(lumped.containsKey(75), "P #75 covers one bullet: " + lumped);
@@ -340,8 +340,7 @@ class MistaggedListCheckTest extends PdfTestBase {
     @Test
     void ignoresMultiLineElementWithNoBullets() throws Exception {
         // P #93's twelve lines and P #114's nine carry no bullets at all: plain prose.
-        Map<Integer, String> lumped =
-                issuesByObjNum(checkOf(LUMPED_PDF), IssueType.LIST_ITEMS_LUMPED);
+        Map<Integer, Finding> lumped = findingsByObjNum(checkOf(LUMPED_PDF));
 
         assertFalse(lumped.containsKey(93), "P #93 has no bullets: " + lumped);
         assertFalse(lumped.containsKey(114), "P #114 has no bullets: " + lumped);
@@ -351,8 +350,7 @@ class MistaggedListCheckTest extends PdfTestBase {
     void doesNotCountOneBulletTwiceWhenItsLineIsSetInSeveralRuns() throws Exception {
         // P #55 and P #56 each set their bulleted line in two runs of marked content, the Link
         // and the text after it. That is one line carrying one bullet, so neither lumps items.
-        Map<Integer, String> lumped =
-                issuesByObjNum(checkOf(LOOSE_PDF), IssueType.LIST_ITEMS_LUMPED);
+        Map<Integer, Finding> lumped = findingsByObjNum(checkOf(LOOSE_PDF));
 
         assertFalse(lumped.containsKey(55), "P #55 carries one bullet: " + lumped);
         assertFalse(lumped.containsKey(56), "P #56 carries one bullet: " + lumped);
@@ -407,8 +405,8 @@ class MistaggedListCheckTest extends PdfTestBase {
         // would wrap it alone. Its item runs on into P #76, which claims it, and one item is
         // not a list in any case.
         assertTrue(
-                checkOf(LUMPED_PDF).getIssues().stream()
-                        .noneMatch(i -> i.fix() instanceof WrapBulletedRunInList),
+                checkOf(LUMPED_PDF).findings().stream()
+                        .noneMatch(finding -> finding.fix() instanceof WrapBulletedRunInList),
                 "no lone bullet should become a list");
     }
 
@@ -434,6 +432,42 @@ class MistaggedListCheckTest extends PdfTestBase {
         }
     }
 
+    // == Reporting: one issue per mistagged list ========================
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "catalog_006.pdf",
+                "catalog_009.pdf",
+                "catalog_098-102.pdf",
+                "catalog_110-111.pdf",
+                "catalog_123.pdf",
+                "catalog_199-200.pdf",
+                "catalog_202.pdf",
+                "catalog_370-371.pdf"
+            })
+    void reportsEveryProblemAsAMistaggedList(String fixture) throws Exception {
+        List<Issue> issues = checkOf(Path.of("src/test/resources", fixture)).getIssues();
+
+        assertFalse(issues.isEmpty());
+        assertTrue(
+                issues.stream().allMatch(i -> i.type() == IssueType.LIST_MISTAGGED),
+                "only mistagged lists are reported: " + issues);
+    }
+
+    @Test
+    void listRepairCarriesTheTargetedFixesForItsElements() throws Exception {
+        // P #76's continuation-then-sublist is planned during traversal; the fix must reach the
+        // document through the repair of the list P #76 belongs to.
+        assertTrue(
+                checkOf(LUMPED_PDF).getIssues().stream()
+                        .map(Issue::fix)
+                        .filter(fix -> fix instanceof RepairListFix)
+                        .flatMap(fix -> ((RepairListFix) fix).steps().stream())
+                        .anyMatch(
+                                step -> step instanceof SplitIntoSublistFix && touches(step, 76)));
+    }
+
     // == Mismatched lists: tagging that disagrees with bullet indentation =
 
     @Test
@@ -449,7 +483,8 @@ class MistaggedListCheckTest extends PdfTestBase {
             List<Issue> issues =
                     MismatchedLists.find(
                             new DocContext(pdfDoc),
-                            List.of(bulletLine(first, 0, 72), bulletLine(second, 1, 72)));
+                            List.of(bulletLine(first, 0, 72), bulletLine(second, 1, 72)),
+                            List.of());
 
             assertEquals(1, issues.size(), "one list with mismatched tagging: " + issues);
             assertEquals(Tag.of(document).objNum(), issues.get(0).where().objNum());
@@ -472,7 +507,8 @@ class MistaggedListCheckTest extends PdfTestBase {
                     List.of(),
                     MismatchedLists.find(
                             new DocContext(pdfDoc),
-                            List.of(bulletLine(first, 0, 72), bulletLine(second, 1, 72))));
+                            List.of(bulletLine(first, 0, 72), bulletLine(second, 1, 72)),
+                            List.of()));
         }
     }
 
@@ -496,7 +532,7 @@ class MistaggedListCheckTest extends PdfTestBase {
                             bulletLine(child1, 2, 90),
                             bulletLine(child2, 3, 90));
 
-            for (Issue issue : MismatchedLists.find(new DocContext(pdfDoc), lines)) {
+            for (Issue issue : MismatchedLists.find(new DocContext(pdfDoc), lines, List.of())) {
                 issue.fix().apply(new DocContext(pdfDoc));
             }
 
@@ -505,7 +541,7 @@ class MistaggedListCheckTest extends PdfTestBase {
                     StructTree.toRoleTreeString(document));
             assertEquals(
                     List.of(),
-                    MismatchedLists.find(new DocContext(pdfDoc), lines),
+                    MismatchedLists.find(new DocContext(pdfDoc), lines, List.of()),
                     "the rebuilt list matches");
         }
     }
@@ -528,7 +564,8 @@ class MistaggedListCheckTest extends PdfTestBase {
                             List.of(
                                     bulletLine(first, 0, 72),
                                     bulletLine(second, 1, 72),
-                                    textLine(second, 2, 72))));
+                                    textLine(second, 2, 72)),
+                            List.of()));
         }
     }
 
@@ -547,7 +584,8 @@ class MistaggedListCheckTest extends PdfTestBase {
             assertReportedWithoutFix(
                     MismatchedLists.find(
                             new DocContext(pdfDoc),
-                            List.of(bulletLine(first, 0, 72), bulletLine(second, 1, 72))));
+                            List.of(bulletLine(first, 0, 72), bulletLine(second, 1, 72)),
+                            List.of()));
         }
     }
 
@@ -568,7 +606,8 @@ class MistaggedListCheckTest extends PdfTestBase {
                             List.of(
                                     bulletLine(first, 0, 72),
                                     textLine(second, 1, 84),
-                                    bulletLine(second, 2, 72))));
+                                    bulletLine(second, 2, 72)),
+                            List.of()));
         }
     }
 
@@ -586,7 +625,8 @@ class MistaggedListCheckTest extends PdfTestBase {
             assertReportedWithoutFix(
                     MismatchedLists.find(
                             new DocContext(pdfDoc),
-                            List.of(bulletLine(lumped, 0, 72), bulletLine(lumped, 1, 72))));
+                            List.of(bulletLine(lumped, 0, 72), bulletLine(lumped, 1, 72)),
+                            List.of()));
         }
     }
 
@@ -611,7 +651,8 @@ class MistaggedListCheckTest extends PdfTestBase {
             assertReportedWithoutFix(
                     MismatchedLists.find(
                             new DocContext(pdfDoc),
-                            List.of(bulletLine(first, 0, 72), bulletLine(second, 1, 72))));
+                            List.of(bulletLine(first, 0, 72), bulletLine(second, 1, 72)),
+                            List.of()));
         }
     }
 
@@ -638,7 +679,8 @@ class MistaggedListCheckTest extends PdfTestBase {
                                     bulletLine(stray, 1, 72),
                                     textLine(prose, 2, 72),
                                     bulletLine(later1, 3, 72),
-                                    bulletLine(later2, 4, 72))));
+                                    bulletLine(later2, 4, 72)),
+                            List.of()));
         }
     }
 
@@ -664,12 +706,28 @@ class MistaggedListCheckTest extends PdfTestBase {
             MistaggedListCheck recheck = new MistaggedListCheck();
             walkWith(pdfDoc, recheck);
             assertTrue(
-                    issuesByObjNum(recheck, IssueType.LIST_MISMATCHED).isEmpty(),
+                    issuesByObjNum(recheck, IssueType.LIST_MISTAGGED).isEmpty(),
                     "the rebuilt list matches its outline");
         }
     }
 
     // == Helpers =========================================================
+
+    /** The check's traversal findings, keyed by the object number of where each was found. */
+    private static Map<Integer, Finding> findingsByObjNum(MistaggedListCheck check) {
+        return check.findings().stream()
+                .collect(
+                        Collectors.toMap(
+                                finding -> finding.where().objNum(),
+                                finding -> finding,
+                                (first, second) -> first,
+                                LinkedHashMap::new));
+    }
+
+    /** Whether the fix changes, moves or removes the element with the given object number. */
+    private static boolean touches(IssueFix fix, int objNum) {
+        return fix.touchedElements().stream().anyMatch(elem -> Tag.of(elem).objNum() == objNum);
+    }
 
     /**
      * Asserts that one list with mismatched tagging was reported and that it was left without a

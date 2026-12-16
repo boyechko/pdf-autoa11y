@@ -32,6 +32,7 @@ import net.boyechko.pdf.autoa11y.document.TagType;
 import net.boyechko.pdf.autoa11y.fixes.FoldIntoPreviousItemFix;
 import net.boyechko.pdf.autoa11y.fixes.MergeAdjacentListsFix;
 import net.boyechko.pdf.autoa11y.fixes.RebuildListFix;
+import net.boyechko.pdf.autoa11y.fixes.RepairListFix;
 import net.boyechko.pdf.autoa11y.fixes.SplitIntoListItemsFix;
 import net.boyechko.pdf.autoa11y.fixes.SplitIntoSublistFix;
 import net.boyechko.pdf.autoa11y.fixes.WrapBulletedRunInList;
@@ -48,7 +49,14 @@ import net.boyechko.pdf.autoa11y.validation.Visit;
  * <i>item</i>: the visible text of one list entry, however it is tagged. A <i>list item</i> or LI
  * is the tag. Bullet indentation determines the list hierarchy.
  *
- * <p>Two defects are detected during structure-tree traversal:
+ * <p>Every bullet is placed in the hierarchy its indentation sets, and each list whose tagging does
+ * not match that hierarchy is reported as a <b>mistagged list</b>. Its items may be <b>loose</b>,
+ * not tagged as list items at all; <b>lumped</b>, sharing one list item with others; <b>stray</b>,
+ * tagged in a separate list from their siblings; or <b>mis-nested</b>, not in a sublist under their
+ * parent item. A list ends at an unbulleted line at or to the left of its outermost bullets, or at
+ * a paragraph break at or to the left of its item text.
+ *
+ * <p>The structure-tree traversal plans targeted fixes as {@link Finding}s, which are not reported:
  *
  * <ul>
  *   <li><b>Lumped items</b> — one tag holds several items at the same indentation.
@@ -58,12 +66,9 @@ import net.boyechko.pdf.autoa11y.validation.Visit;
  *       separately, with the sublist between them.
  * </ul>
  *
- * <p>After traversal, every bullet is placed in the hierarchy its indentation sets, and a list
- * whose tagging does not match that hierarchy is reported as a <b>mismatched list</b>. Besides
- * loose and lumped items, it may hold <b>stray items</b>, tagged in a separate list from their
- * siblings, and <b>mis-nested items</b>, not in a sublist under their parent item. A list ends at
- * an unbulleted line at or to the left of its outermost bullets, or at a paragraph break at or to
- * the left of its item text.
+ * <p>Each finding joins the issue of the list its elements belong to. The list's fix applies the
+ * findings' fixes, then rebuilds the list from its outline when it can; when it cannot, the list
+ * stays in review, partly repaired.
  *
  * <p>Lumped items are detected before their container is examined. Their tag is then excluded from
  * the container's search for loose items. Each detection pass requires at least {@link
@@ -89,6 +94,7 @@ public class MistaggedListCheck extends StructTreeCheck {
 
     private static final TagSchema schema = TagSchema.loadDefault();
     private final IssueList issues = new IssueList();
+    private final List<Finding> findings = new ArrayList<>();
     private final Set<Tag> claimed = new HashSet<>();
     private final List<MismatchedLists.OwnedLine> laidOut = new ArrayList<>();
 
@@ -127,7 +133,19 @@ public class MistaggedListCheck extends StructTreeCheck {
 
     @Override
     public void afterTraversal(DocContext docCtx) {
-        MismatchedLists.find(docCtx, laidOut).forEach(issues::add);
+        MismatchedLists.find(docCtx, laidOut, findings).forEach(issues::add);
+    }
+
+    /**
+     * A defect found while walking the tree, with the targeted fix planned for it, or null where it
+     * needs review. Findings are not reported: each joins the issue of the list its elements belong
+     * to, which carries its fix.
+     */
+    record Finding(List<Tag> elements, Locus where, String message, IssueFix fix) {}
+
+    /** The findings planned during traversal, in tree order. */
+    List<Finding> findings() {
+        return findings;
     }
 
     @Override
@@ -174,10 +192,9 @@ public class MistaggedListCheck extends StructTreeCheck {
         // SplitIntoListItemsFix cuts marked content only: items with inline tags
         // would need their content split and the inline tags reassigned.
         boolean splittable = visit.tag().holdsOnlyMarkedContent();
-        issues.add(
-                new Issue(
-                        IssueType.LIST_ITEMS_LUMPED,
-                        IssueSev.WARNING,
+        findings.add(
+                new Finding(
+                        List.of(visit.tag()),
                         visit.locus(),
                         lumpedMessage(itemStarts.size(), 0, splittable),
                         splittable ? new SplitIntoListItemsFix(visit.node(), spec) : null));
@@ -192,10 +209,9 @@ public class MistaggedListCheck extends StructTreeCheck {
             Visit visit, int items, int leadingLines, String spec, float levelX) {
         IssueFix fix = continuationFix(visit, leadingLines, spec, levelX);
 
-        issues.add(
-                new Issue(
-                        IssueType.LIST_ITEMS_LUMPED,
-                        IssueSev.WARNING,
+        findings.add(
+                new Finding(
+                        List.of(visit.tag()),
                         visit.locus(),
                         lumpedMessage(items, leadingLines, fix != null),
                         fix));
@@ -439,12 +455,9 @@ public class MistaggedListCheck extends StructTreeCheck {
         List<PdfStructElem> whole = run.stream().filter(Item::isWhole).map(Item::element).toList();
         PdfStructElem nestInto =
                 opener.isWhole() ? sublistTarget(visit, predecessor, opener.bulletX()) : null;
-        issues.add(
-                new Issue(
-                        nestInto != null
-                                ? IssueType.SUBLIST_TAGGED_AS_PARAGRAPHS
-                                : IssueType.LIST_TAGGED_AS_PARAGRAPHS,
-                        IssueSev.WARNING,
+        findings.add(
+                new Finding(
+                        run.stream().map(Item::element).map(Tag::of).toList(),
                         visit.locus(),
                         countOf(run.size(), "loose item")
                                 + (nestInto != null ? " forming a sublist" : ""),
@@ -480,10 +493,9 @@ public class MistaggedListCheck extends StructTreeCheck {
             return;
         }
 
-        issues.add(
-                new Issue(
-                        IssueType.LIST_SPLIT_BY_SUBLIST,
-                        IssueSev.WARNING,
+        findings.add(
+                new Finding(
+                        List.of(Tag.of(first), Tag.of(second)),
                         Locus.atElem(visit.docCtx(), second),
                         "one list tagged as two lists, with a sublist between them",
                         new MergeAdjacentListsFix(first, second)));
@@ -527,15 +539,23 @@ public class MistaggedListCheck extends StructTreeCheck {
 
         private final DocContext docCtx;
         private final List<OwnedLine> laidOut;
+        private final List<Finding> unplaced;
 
-        private MismatchedLists(DocContext docCtx, List<OwnedLine> laidOut) {
+        private MismatchedLists(
+                DocContext docCtx, List<OwnedLine> laidOut, List<Finding> findings) {
             this.docCtx = docCtx;
             this.laidOut = laidOut;
+            this.unplaced = new ArrayList<>(findings);
         }
 
-        /** Returns an issue for each list whose tagging differs from its visible structure. */
-        static List<Issue> find(DocContext docCtx, List<OwnedLine> laidOut) {
-            return new MismatchedLists(docCtx, laidOut).detectMismatches();
+        /**
+         * Returns an issue for each list whose tagging differs from its visible structure, carrying
+         * the findings' fixes for its elements. A finding in no reported list keeps an issue of its
+         * own.
+         */
+        static List<Issue> find(
+                DocContext docCtx, List<OwnedLine> laidOut, List<Finding> findings) {
+            return new MismatchedLists(docCtx, laidOut, findings).detectMismatches();
         }
 
         /** Ways an item's tagging can differ from its bullet, listed in messages in this order. */
@@ -583,13 +603,56 @@ public class MistaggedListCheck extends StructTreeCheck {
                 List<RebuildListFix.Piece> pieces = piecesOf(list.lines, outline);
                 issues.add(
                         new Issue(
-                                IssueType.LIST_MISMATCHED,
+                                IssueType.LIST_MISTAGGED,
                                 IssueSev.WARNING,
                                 Locus.atElem(docCtx, host),
                                 mismatchMessage(mismatches),
-                                pieces != null ? new RebuildListFix(pieces) : null));
+                                repairOf(
+                                        placeFindings(list.lines),
+                                        pieces != null ? new RebuildListFix(pieces) : null)));
+            }
+            for (Finding finding : unplaced) {
+                issues.add(
+                        new Issue(
+                                IssueType.LIST_MISTAGGED,
+                                IssueSev.WARNING,
+                                finding.where(),
+                                finding.message(),
+                                finding.fix()));
             }
             return issues;
+        }
+
+        /** Takes out the findings whose elements own, or hold the owners of, the list's lines. */
+        private List<Finding> placeFindings(List<OwnedLine> extent) {
+            Set<Tag> owners = new HashSet<>();
+            extent.forEach(owned -> owners.add(owned.owner()));
+            List<Finding> placed =
+                    unplaced.stream().filter(finding -> reaches(finding, owners)).toList();
+            unplaced.removeAll(placed);
+            return placed;
+        }
+
+        /** Whether one of the finding's elements is, or contains, one of the owners. */
+        private static boolean reaches(Finding finding, Set<Tag> owners) {
+            return finding.elements().stream()
+                    .anyMatch(
+                            elem ->
+                                    owners.stream()
+                                            .anyMatch(
+                                                    owner ->
+                                                            owner.equals(elem)
+                                                                    || owner.isDescendantOf(elem)));
+        }
+
+        /**
+         * The list's fix: its findings' targeted fixes, then the rebuild; the rebuild alone when
+         * there are none; null when there is neither.
+         */
+        private static IssueFix repairOf(List<Finding> placed, RebuildListFix rebuild) {
+            List<IssueFix> steps =
+                    placed.stream().map(Finding::fix).filter(Objects::nonNull).toList();
+            return steps.isEmpty() ? rebuild : new RepairListFix(steps, rebuild);
         }
 
         /**
