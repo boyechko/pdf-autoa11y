@@ -1,0 +1,87 @@
+------------------------- Page 1 ---
+  Part #42 "__:STAMP 2026-12-15 Tue 21:14"
+    Sect #43
+      Sect #44
+        Sect #45
+          Sect #46
+            Div #47
+              P #48
+                [text &1] `Repeated courses'
+              P #49
+                [text &2] `The transfer GP A is…+262'
+              P #50
+                [text &3] `ROTC credit'
+              P #51
+                [text &4] `Credits earned in frs- and…+224'
+              P #52
+                [text &5] `Senior residency requirement'
+              P #53
+                [text &6] `The University generally…+119'
+              P #54
+                [text &7] `Vocational/technicalcredits'
+              P #55
+                [text &8] `A maximum of 15…+435'
+              P #56
+                [text &9] `W orld language courses'
+              P #57
+                [text &10] `Students who have completed…+336'
+              P #58
+                [text &11] `Courses receiving no credit'
+              P #59
+                [text &12] `The University reserves the…+197'
+              L #105 "__:105 // REBUILD outline // items 4"
+                LI #106
+                  LBody #107
+                    P #60
+                      [text &13] `Courses below college level…+62'
+                LI #108
+                  LBody #109
+                    P #61
+                      [text &14] `Repeated courses or courses…+61'
+                LI #110
+                  LBody #111
+                    P #62
+                      [text &15] `Courses that provide…+47'
+                LI #112
+                  LBody #113
+                    P #63
+                      [text &16] `Math courses below college…+61'
+              P #64
+                Link #65
+                  <link #31> /URI (https://www.uwb.edu/catalog/admissions/transfer-student[11/15/2024)
+                  [text &17] `https://www.uwb.edu/catalog/admissions/transfer-student [11/15/2024'
+                [text &18] `11:53:52 AM]'
+------------------------- Page 2 ---
+              P #66
+                [text &1] `Courses offered for…+38'
+              L #90 "__:90 // items 2"
+                LI #91
+                  LBody #92
+                    P #67
+                      [text &2] `Remedial English (e.g.,…+144'
+                LI #93
+                  LBody #94
+                    P #95
+                      [text &12] `Courses providing…+76'
+              P #68
+                [text &3] `courses taken at an…+415'
+              P #69
+                [text &4] `status with its regional…+55'
+              P #70
+                [text &5] `CONT ACT US'
+              P #71
+                [text &6] `Ofce of the Regisrar'
+              P #72
+                Span #73
+                  Link #75
+                    <link #39> /URI (mailto:uwbreg@uw.edu)
+                    [text &7] `uwbreg@uw.edu'
+              P #76
+                [text &8] `425.352.5000 Box 358501…+43'
+              Figure #77
+                [path &9]
+              P #79
+                Link #80
+                  <link #40> /URI (https://www.uwb.edu/catalog/admissions/transfer-student[11/15/2024)
+                  [text &10] `https://www.uwb.edu/catalog/admissions/transfer-student [11/15/2024'
+                [text &11] `11:53:52 AM]'

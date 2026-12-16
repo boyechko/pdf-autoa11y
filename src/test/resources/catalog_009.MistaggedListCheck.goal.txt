@@ -1,0 +1,78 @@
+------------------------- Page 1 ---
+  Part #37
+    Sect #38
+      Sect #39
+        Sect #40
+          P #41
+            Link #43
+              [text &1] `Computer Science & Software Engineering: Information Assurance & Cybersecurity'
+            [text &2] `(BS)'
+        Sect #45
+          H2 #46
+            [text &3] `Division of Engineering & Mathematics'
+          P #47
+            Link #48
+              [text &4] `UW General Catalog’ s Division of Engineering & Mathematics description.'
+            Link #10059
+              [text &5] `Computer Engineering'
+            [text &6] `(BS)'
+            Link #10061
+              [text &7] `Electrical Engineering'
+            [text &8] `(BS)'
+            Link #10063
+              [text &9] `Mathematics'
+            [text &10] `(BS)'
+            Link #10065
+              [text &11] `Mechanical Engineering'
+            [text &12] `(BS)'
+        Sect #10067
+          H2 #10068
+            [text &13] `Division of Physical Science'
+          P #10069
+            Link #10070
+              [text &14] `UW General Catalog’ s Division of Physical Science description.'
+            Link #10072
+              [text &15] `Chemistry'
+            [text &16] `(BA)'
+            Link #10074
+              [text &17] `Chemistry'
+            [text &18] `(BS)'
+            Link #10076
+              [text &19] `Chemistry: Biochemistry'
+            [text &20] `(BS)'
+            Link #10078
+              [text &21] `Physics'
+            [text &22] `(BA)'
+            Link #10080
+              [text &23] `Physics'
+            [text &24] `(BS)'
+          P #10082
+            Link #10083
+              [text &25] `V isit the School of STEM website'
+            [text &26] `to learn more about their…+22'
+      Sect #10085
+        H1 #10086
+          [text &27] `Interactive Media Design (IMD) joint major'
+        P #10087
+          [text &28] `An interdisciplinary major ,…+62'
+        P #10088
+          Link #10090
+            [text &29] `UW General Catalog’ s Interactive Media Design description.'
+          Link #10092
+            [text &30] `Interactive Media Design'
+          [text &31] `(BA)'
+      Sect #10094
+        H1 #10095
+          [text &32] `Undergraduate minors (alphabetical lising)'
+        P #10096
+          Link #10097
+            [text &33] `Actuarial Science'
+          Link #10099
+            [text &34] `Biology'
+          Link #10101
+            [text &35] `Business Administration'
+        P #10103
+          Link #10104
+            <link #35> /URI (https://www.uwb.edu/catalog/degree-programs[11/15/2024)
+            [text &36] `https://www.uwb.edu/catalog/degree-programs [11/15/2024'
+          [text &37] `11:38:19 AM]'
