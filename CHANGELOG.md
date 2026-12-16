@@ -90,7 +90,7 @@ Versioning](https://semver.org/).
   a whole stays in manual review, marked `partial`; terminal output, the
   `--report` file and the remediation log say what was repaired.
 - `MistaggedListCheck` warnings now count items by a small set of terms,
-  e.g. "2 loose items; 1 mis-nested item", defined in
+  e.g. "List with 2 loose items; 1 mis-nested item", defined in
   `docs/checks-and-fixes.md`. Redundant debug messages from the check have
   been removed.
 - `InvalidLinkUriCheck` now repairs URIs whose only fault is an unencoded

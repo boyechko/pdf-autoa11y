@@ -497,7 +497,7 @@ public class MistaggedListCheck extends StructTreeCheck {
                 new Finding(
                         List.of(Tag.of(first), Tag.of(second)),
                         Locus.atElem(visit.docCtx(), second),
-                        "one list tagged as two lists, with a sublist between them",
+                        "a sublist that splits it into two lists",
                         new MergeAdjacentListsFix(first, second)));
     }
 
@@ -617,7 +617,7 @@ public class MistaggedListCheck extends StructTreeCheck {
                                 IssueType.LIST_MISTAGGED,
                                 IssueSev.WARNING,
                                 finding.where(),
-                                finding.message(),
+                                "List with " + finding.message(),
                                 finding.fix()));
             }
             return issues;
@@ -887,13 +887,16 @@ public class MistaggedListCheck extends StructTreeCheck {
             return mismatches;
         }
 
-        /** Summarizes tagging mismatches with a count of items in each category. */
+        /** Describes the list by its count of items in each mismatch category. */
         private static String mismatchMessage(Map<Mismatch, Integer> mismatches) {
-            return mismatches.entrySet().stream()
-                    .map(
-                            mismatch ->
-                                    countOf(mismatch.getValue(), mismatch.getKey().label + " item"))
-                    .collect(Collectors.joining("; "));
+            return "List with "
+                    + mismatches.entrySet().stream()
+                            .map(
+                                    mismatch ->
+                                            countOf(
+                                                    mismatch.getValue(),
+                                                    mismatch.getKey().label + " item"))
+                            .collect(Collectors.joining("; "));
         }
 
         /**
