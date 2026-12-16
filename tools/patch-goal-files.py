@@ -13,6 +13,10 @@ Only same-length hunks (pure substitutions) are applied; any hunk that
 adds or removes lines is a structural change and is refused, since that
 would mean the remediation itself changed, not just its rendering.
 
+Goal comment lines (starting with "#") are dropped by the test before
+diffing, so diff line N is the Nth non-comment line; comments are mapped
+around and left untouched.
+
 Usage:
     mvn test -Dgroups=GoalDriven -Dmaven-surefire-plugin.excludedGroups= ; \
       tools/patch-goal-files.py [--apply]
@@ -130,11 +134,13 @@ def rewrite(goal_path, lineno, raw, old, new):
 def apply_to_file(goal_path, edits, write):
     path = ROOT / goal_path
     lines = path.read_text().splitlines()
+    # Diff line N (1-based) -> index of the Nth non-comment raw line.
+    tree_idx = [i for i, line in enumerate(lines) if not line.startswith("#")]
     changed = 0
     for lineno, old, new in edits:
-        idx = lineno - 1
-        if idx >= len(lines):
-            raise SystemExit(f"{goal_path}:{lineno} beyond end of file ({len(lines)} lines)")
+        if lineno > len(tree_idx):
+            raise SystemExit(f"{goal_path}:{lineno} beyond end of tree ({len(tree_idx)} lines)")
+        idx = tree_idx[lineno - 1]
         raw = lines[idx]
         if normalize(raw) != old:
             raise SystemExit(
@@ -147,7 +153,7 @@ def apply_to_file(goal_path, edits, write):
         changed += 1
     print(f"{goal_path}: {changed} line(s)")
     for lineno, _, new in edits[:3]:
-        print(f"    {lineno}: {lines[lineno - 1].strip()}")
+        print(f"    {lineno}: {lines[tree_idx[lineno - 1]].strip()}")
     if len(edits) > 3:
         print(f"    ... and {len(edits) - 3} more")
     if write:

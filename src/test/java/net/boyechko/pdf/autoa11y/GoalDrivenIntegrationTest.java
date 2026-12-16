@@ -47,6 +47,9 @@ import org.junit.jupiter.params.provider.MethodSource;
  * <base>[.<Check1+Check2>].goal.txt}: the optional check list scopes the run to those checks via
  * {@code onlyChecks} (otherwise all default checks run), and {@code <base>.pdf} is the input. So
  * {@code foo.MistaggedHeadingCheck.goal.txt} exercises only that check against {@code foo.pdf}.
+ *
+ * <p>Lines starting with {@code #} in a goal file are comments and are ignored, e.g. to note that a
+ * goal is only partly correct. A tree dump never puts {@code #} at column 0.
  */
 public class GoalDrivenIntegrationTest extends PdfTestBase {
 
@@ -126,7 +129,12 @@ public class GoalDrivenIntegrationTest extends PdfTestBase {
         saveRemediatedPdf(result);
 
         String actualTree = normalizeTree(readStructureTree(result.tempOutputFile()));
-        String expectedTree = normalizeTree(Files.readString(goalFile).strip());
+        String goalTree =
+                Files.readAllLines(goalFile).stream()
+                        .filter(line -> !line.startsWith("#")) // comment lines
+                        .collect(Collectors.joining("\n"))
+                        .strip();
+        String expectedTree = normalizeTree(goalTree);
 
         if (!expectedTree.equals(actualTree)) {
             fail(

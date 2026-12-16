@@ -151,7 +151,9 @@ To cut a goal-driven fixture out of a working PDF, use
 page range into `src/test/resources/`, refuses to continue unless the named
 check actually fires on the extract, then remediates and writes the matching
 `.goal.txt`. Cut from the *pre-run* archive of a document,
-not from an already remediated copy.
+not from an already remediated copy. Lines starting with `#` in a goal file are
+comments (e.g. noting that the goal is only partly correct); the test ignores
+them and `tools/patch-goal-files.py` keeps them.
 
 When a change alters only how the tree is rendered, re-sync the existing goal
 files instead of regenerating them: run the GoalDriven suite, then

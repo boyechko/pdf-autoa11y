@@ -1,3 +1,8 @@
+# Records the tool's current output; only partly correct. On page 2,
+# P #66 stays a loose paragraph, P #67 is split into its own two-item
+# list, and P #68 (continuing that list's second item, then lumping five
+# more) is left for review. Correct: one list across the page holding
+# all of these items.
 ------------------------- Page 1 ---
   Part #42 "__:STAMP 2026-12-15 Tue 21:14"
     Sect #43
