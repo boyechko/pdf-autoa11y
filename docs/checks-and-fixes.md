@@ -136,6 +136,20 @@ role-map:
   CustomFigure: Figure
 ```
 
+## MistaggedListCheck
+
+The check reads each list's outline from where its bullets are placed and
+compares it with the tags. An *item* is the visible text of one bulleted
+entry; a *list item* (`LI`) is its tag. Warnings count items by how their
+tagging differs from the outline:
+
+| Term | Meaning |
+|------|---------|
+| loose | Not tagged as a list item at all (e.g., tagged as a paragraph) |
+| lumped | Sharing one list item with other items |
+| stray | In a separate list from its sibling items |
+| mis-nested | Indented, but not in a sublist under its parent item |
+
 ## StructTreeOrderCheck
 
 The structure tree order check sorts siblings by where their earliest

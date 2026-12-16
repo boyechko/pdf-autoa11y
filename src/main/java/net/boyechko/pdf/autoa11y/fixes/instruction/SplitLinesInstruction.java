@@ -9,9 +9,9 @@ import net.boyechko.pdf.autoa11y.document.DocContext;
 import net.boyechko.pdf.autoa11y.fixes.SplitIntoListItemsFix;
 
 /**
- * {@code !SPLIT_LINES [spec]}: delegates to SplitIntoListItemsFix to split the element's lumped
- * blocks into one list item per line, in a new list built where the element is. The spec, when
- * given, is a line count or per-item counts.
+ * {@code !SPLIT_LINES [spec]}: delegates to SplitIntoListItemsFix to split the element's blocks
+ * into one list item per line, in a new list built where the element is. The spec, when given, is a
+ * line count or per-item counts.
  */
 record SplitLinesInstruction(String spec) implements ScribbledInstruction {
 

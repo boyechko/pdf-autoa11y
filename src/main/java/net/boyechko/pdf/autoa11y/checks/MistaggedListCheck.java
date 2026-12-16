@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Deque;
+import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
@@ -41,38 +42,34 @@ import net.boyechko.pdf.autoa11y.issue.IssueSev;
 import net.boyechko.pdf.autoa11y.issue.IssueType;
 import net.boyechko.pdf.autoa11y.validation.StructTreeCheck;
 import net.boyechko.pdf.autoa11y.validation.Visit;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 /**
- * Detects bulleted content that is not tagged as a list. A vector bullet glyph on a text line is
- * taken as the promise of one list item, so the check reads the bullets on every line of content
- * and reports where the tagging fails to deliver the items they promise.
+ * Detects list tagging that does not match bulleted content. Each vector bullet glyph starts an
+ * <i>item</i>: the visible text of one list entry, however it is tagged. A <i>list item</i> or LI
+ * is the tag. Bullet indentation determines the list hierarchy.
  *
- * <p>Two defects follow from that one reading:
+ * <p>Two defects are detected during structure-tree traversal:
  *
  * <ul>
- *   <li><b>Lumped items</b> — one element's lines cover several bullets at the same indent, so it
- *       holds several items in a single tag. Invisible to structure-level analysis, since the
- *       tagging looks well-formed.
- *   <li><b>Loose items</b> — consecutive siblings each carry one bullet but no list wraps them. A
- *       run bulleted further in than the list before it is that list's sublist, and two lists left
- *       flanking such a run at one indent were one list before it came between them.
+ *   <li><b>Lumped items</b> — one tag holds several items at the same indentation.
+ *   <li><b>Loose items</b> — consecutive sibling tags each hold one item, but no list tag holds
+ *       them. Items indented further than the preceding list form its sublist. If the following
+ *       list has the same indentation as the preceding list, they are parts of one list tagged
+ *       separately, with the sublist between them.
  * </ul>
  *
- * <p>Beyond those two, every bullet in the document is read into the outline its indents set, and a
- * list whose tagging disagrees with that outline is reported as <b>misshapen</b>. A list ends at
- * the first unbulleted line no further in than its outermost bullets.
+ * <p>After traversal, every bullet is placed in the hierarchy its indentation sets, and a list
+ * whose tagging does not match that hierarchy is reported as a <b>mismatched list</b>. Besides
+ * loose and lumped items, it may hold <b>stray items</b>, tagged in a separate list from their
+ * siblings, and <b>mis-nested items</b>, not in a sublist under their parent item. A list ends at
+ * an unbulleted line at or to the left of its outermost bullets, or at a paragraph break at or to
+ * the left of its item text.
  *
- * <p>Lumped items are diagnosed on leaves as the tree is left, before any container is examined,
- * and the leaf is then claimed: the container pass sees whole elements only and would misread a
- * leaf whose insides were already understood. Both passes require {@link #MIN_ITEMS_PER_LIST}
- * bullets before they will call anything a list — a lone bullet is one item, which needs no list of
- * its own.
+ * <p>Lumped items are detected before their container is examined. Their tag is then excluded from
+ * the container's search for loose items. Each detection pass requires at least {@link
+ * #MIN_ITEMS_PER_LIST} items; a single bullet alone is not reported as a list.
  */
 public class MistaggedListCheck extends StructTreeCheck {
-
-    private static final Logger logger = LoggerFactory.getLogger(MistaggedListCheck.class);
 
     /** Bullets that must agree on an indent level before their content counts as a list. */
     private static final int MIN_ITEMS_PER_LIST = 2;
@@ -93,7 +90,7 @@ public class MistaggedListCheck extends StructTreeCheck {
     private static final TagSchema schema = TagSchema.loadDefault();
     private final IssueList issues = new IssueList();
     private final Set<Tag> claimed = new HashSet<>();
-    private final List<MisshapenLists.OwnedLine> laidOut = new ArrayList<>();
+    private final List<MismatchedLists.OwnedLine> laidOut = new ArrayList<>();
 
     @Override
     public String name() {
@@ -102,14 +99,14 @@ public class MistaggedListCheck extends StructTreeCheck {
 
     @Override
     public String description() {
-        return "Detects bulleted content that is not tagged as a list";
+        return "Detects list tagging that does not match bulleted content";
     }
 
     @Override
     public void leaveElement(Visit visit) {
         if (ownsItsLines(visit)) {
             List<BulletLine> lines = bulletLinesOf(visit, visit.tag());
-            lines.forEach(line -> laidOut.add(new MisshapenLists.OwnedLine(line, visit.tag())));
+            lines.forEach(line -> laidOut.add(new MismatchedLists.OwnedLine(line, visit.tag())));
             detectLumpedItems(visit, lines);
         } else if (CONTAINER_ROLES.contains(visit.role())) {
             detectLooseItems(visit);
@@ -119,7 +116,7 @@ public class MistaggedListCheck extends StructTreeCheck {
     /**
      * Whether the element's text lines are its own: it must be a block of its own — bullets belong
      * to the block that contains them, not to markup inside it — holding nothing but inline markup.
-     * Whether an author wrapped an item's text in a Link decides nothing about which element the
+     * Whether an author tagged an item's text as a Link decides nothing about which element the
      * bullets belong to, so having such children does not disqualify it.
      */
     private boolean ownsItsLines(Visit visit) {
@@ -130,7 +127,7 @@ public class MistaggedListCheck extends StructTreeCheck {
 
     @Override
     public void afterTraversal(DocContext docCtx) {
-        MisshapenLists.find(docCtx, laidOut).forEach(issues::add);
+        MismatchedLists.find(docCtx, laidOut).forEach(issues::add);
     }
 
     @Override
@@ -138,7 +135,7 @@ public class MistaggedListCheck extends StructTreeCheck {
         return issues;
     }
 
-    // == Lumped items: one element covering several bullets ==============
+    // == Lumped items: several items in one tag =========================
 
     /**
      * Reports a leaf whose lines cover several bullets at one indent. The gaps between those
@@ -174,26 +171,16 @@ public class MistaggedListCheck extends StructTreeCheck {
             return;
         }
 
-        // SplitIntoListItemsFix cuts marked content only: items wrapped in inline
-        // markup would need their own blocks split and the markup re-homed.
+        // SplitIntoListItemsFix cuts marked content only: items with inline tags
+        // would need their content split and the inline tags reassigned.
         boolean splittable = visit.tag().holdsOnlyMarkedContent();
         issues.add(
                 new Issue(
                         IssueType.LIST_ITEMS_LUMPED,
                         IssueSev.WARNING,
                         visit.locus(),
-                        lumpedMessage(itemStarts.size(), spec, 0, splittable),
+                        lumpedMessage(itemStarts.size(), 0, splittable),
                         splittable ? new SplitIntoListItemsFix(visit.node(), spec) : null));
-
-        logger.debug(
-                "Element #{} lumps {} bulleted items at x={}, lines {}, behind {} leading line(s),"
-                        + " splittable={}",
-                visit.objNum(),
-                itemStarts.size(),
-                String.format("%.1f", levelX),
-                spec,
-                leadingLines,
-                splittable);
     }
 
     /**
@@ -210,15 +197,8 @@ public class MistaggedListCheck extends StructTreeCheck {
                         IssueType.LIST_ITEMS_LUMPED,
                         IssueSev.WARNING,
                         visit.locus(),
-                        lumpedMessage(items, spec, leadingLines, fix != null),
+                        lumpedMessage(items, leadingLines, fix != null),
                         fix));
-
-        logger.debug(
-                "Element #{} lumps {} bulleted items behind {} continuation line(s), remedy {}",
-                visit.objNum(),
-                items,
-                leadingLines,
-                fix == null ? "none" : fix.getClass().getSimpleName());
     }
 
     /**
@@ -231,8 +211,8 @@ public class MistaggedListCheck extends StructTreeCheck {
         ContinuedItem continued = continuedItem(visit, levelX);
         if (continued != null) {
             // Claim the opener: its bullet makes it the start of an item that runs on into
-            // this element, so wrapping it alone as a one-item list is wrong. An opener inside
-            // a list needs no claim, loose items being looked for under containers only.
+            // this element, so tagging it alone as a one-item list is wrong. An opener inside
+            // a list needs no claim: items outside lists are sought under containers only.
             claimed.add(Tag.of(continued.opener()));
             return new SplitIntoSublistFix(
                     visit.node(), continued.opener(), leadingLines, spec, continued.joinInto());
@@ -246,8 +226,8 @@ public class MistaggedListCheck extends StructTreeCheck {
      * Whether this element continues an item of the list it sits in: there must be an item before
      * its own, whose last bullet sits at this element's own indent — the bullet that opened the
      * item running on into it. The two must also agree on role, since the lines are folded into the
-     * opener as one paragraph. A preceding item lumping several items of its own qualifies on its
-     * last bullet, the fold being resolved against the items it is split into.
+     * opener as one paragraph. A preceding tag holding lumped items qualifies on its last bullet;
+     * the continuation is added to the last item after splitting that tag.
      */
     private boolean continuesAnItemOfItsList(Visit visit, float levelX) {
         PdfStructElem opener = FoldIntoPreviousItemFix.openerFor(visit.node());
@@ -320,18 +300,21 @@ public class MistaggedListCheck extends StructTreeCheck {
                 : null;
     }
 
-    /** States the lumping, and where it cannot be remediated, why. */
-    private static String lumpedMessage(
-            int items, String spec, int leadingLines, boolean splittable) {
-        String lumping = items + " bullet glyphs lumped into one element (" + spec + ")";
+    /** Describes lumped items and any obstacle to an automatic fix. */
+    private static String lumpedMessage(int items, int leadingLines, boolean splittable) {
+        String lumped = countOf(items, "lumped item");
         if (leadingLines > 0) {
             // Lines ahead of the first bullet finish the item a previous element began, and
             // splitting on the bullets alone would hand them to the wrong item.
-            String continuation =
-                    lumping + ", behind " + leadingLines + " line(s) continuing the previous item";
-            return splittable ? continuation : continuation + ", which no sibling opened";
+            String continuation = lumped + " after " + countOf(leadingLines, "continuation line");
+            return splittable ? continuation : continuation + "; no preceding item to continue";
         }
-        return splittable ? lumping : lumping + ", interleaved with inline markup";
+        return splittable ? lumped : lumped + "; inline tags prevent an automatic split";
+    }
+
+    /** Renders a count with its noun, pluralized by a trailing "s" (e.g. "1 item", "2 items"). */
+    private static String countOf(int count, String noun) {
+        return count + " " + noun + (count == 1 ? "" : "s");
     }
 
     /** Renders the per-item line counts as the comma-separated spec the split fix takes. */
@@ -344,7 +327,7 @@ public class MistaggedListCheck extends StructTreeCheck {
         return String.join(",", sizes);
     }
 
-    // == Loose items: several siblings each covering one bullet ==========
+    // == Loose items: bulleted siblings not tagged as a list ============
 
     /**
      * One member of a run: an element holding a single bulleted item, and where that item begins. A
@@ -443,9 +426,9 @@ public class MistaggedListCheck extends StructTreeCheck {
     }
 
     /**
-     * Emits a wrap fix for a run long enough to be a list and claims its elements. Returns the
-     * preceding list the run will nest into as a sublist, or null when it becomes a list of its own
-     * (or is too short to be one).
+     * Adds a list-tagging fix for a run long enough to be a list and claims its elements. Returns
+     * the preceding list the run will nest into as a sublist, or null when it becomes a list of its
+     * own (or is too short to be one).
      */
     private PdfStructElem emitLooseRun(Visit visit, List<Item> run, PdfStructElem predecessor) {
         if (run.size() < MIN_ITEMS_PER_LIST) {
@@ -463,10 +446,8 @@ public class MistaggedListCheck extends StructTreeCheck {
                                 : IssueType.LIST_TAGGED_AS_PARAGRAPHS,
                         IssueSev.WARNING,
                         visit.locus(),
-                        run.size()
-                                + " elements each carry a bullet but no "
-                                + (nestInto != null ? "sublist" : "list")
-                                + " wraps them",
+                        countOf(run.size(), "loose item")
+                                + (nestInto != null ? " forming a sublist" : ""),
                         opener.isWhole()
                                 ? new WrapBulletedRunInList(visit.node(), whole, nestInto)
                                 : new WrapBulletedRunInList(
@@ -477,15 +458,6 @@ public class MistaggedListCheck extends StructTreeCheck {
                                         whole,
                                         null)));
         whole.forEach(elem -> claimed.add(Tag.of(elem)));
-
-        logger.debug(
-                "Elements {} under #{} each carry one bullet, unwrapped{}{}",
-                run.stream().map(item -> Tag.of(item.element()).objNum()).toList(),
-                visit.objNum(),
-                opener.isWhole()
-                        ? ""
-                        : " (first carved out of #" + Tag.of(opener.element()).objNum() + ")",
-                nestInto == null ? "" : " (sublist of #" + Tag.of(nestInto).objNum() + ")");
         return nestInto;
     }
 
@@ -513,13 +485,8 @@ public class MistaggedListCheck extends StructTreeCheck {
                         IssueType.LIST_SPLIT_BY_SUBLIST,
                         IssueSev.WARNING,
                         Locus.atElem(visit.docCtx(), second),
-                        "list split in two around a sublist",
+                        "one list tagged as two lists, with a sublist between them",
                         new MergeAdjacentListsFix(first, second)));
-
-        logger.debug(
-                "Detected split list: #{} and #{} flank a sublist at the same indent",
-                Tag.of(first).objNum(),
-                Tag.of(second).objNum());
     }
 
     /** Returns a list's items in order. */
@@ -547,14 +514,13 @@ public class MistaggedListCheck extends StructTreeCheck {
                 || schema.hasType(role, TagType.TABLE);
     }
 
-    // == Misshapen lists: tagging that disagrees with the bullets' outline =
+    // == Mismatched lists: tagging that disagrees with bullet indentation ==
 
     /**
-     * Reads every list off the laid-out lines into the outline its bullets' indents set, and
-     * reports each list tagged against that outline. It works on the lines it is given, never
-     * reading page content.
+     * Derives each list's hierarchy from bullet indentation and reports the lists whose tagging
+     * does not match it. Uses the supplied lines without reading page content again.
      */
-    static final class MisshapenLists {
+    static final class MismatchedLists {
 
         /** A text line read off the page, with the element whose own line it is. */
         record OwnedLine(BulletLine line, Tag owner) {}
@@ -562,16 +528,32 @@ public class MistaggedListCheck extends StructTreeCheck {
         private final DocContext docCtx;
         private final List<OwnedLine> laidOut;
 
-        private MisshapenLists(DocContext docCtx, List<OwnedLine> laidOut) {
+        private MismatchedLists(DocContext docCtx, List<OwnedLine> laidOut) {
             this.docCtx = docCtx;
             this.laidOut = laidOut;
         }
 
-        /**
-         * Returns an issue for each list among the lines whose tagging disagrees with its outline.
-         */
+        /** Returns an issue for each list whose tagging differs from its visible structure. */
         static List<Issue> find(DocContext docCtx, List<OwnedLine> laidOut) {
-            return new MisshapenLists(docCtx, laidOut).detectMisshapenLists();
+            return new MismatchedLists(docCtx, laidOut).detectMismatches();
+        }
+
+        /** Ways an item's tagging can differ from its bullet, listed in messages in this order. */
+        enum Mismatch {
+            /** Not tagged as a list item at all. */
+            LOOSE("loose"),
+            /** Sharing one list item with other items. */
+            LUMPED("lumped"),
+            /** In a separate list from its sibling items. */
+            STRAY("stray"),
+            /** Indented, but not in a sublist under its parent item. */
+            MISNESTED("mis-nested");
+
+            private final String label;
+
+            Mismatch(String label) {
+                this.label = label;
+            }
         }
 
         /** A bullet placed in the outline, under the bullet whose item it is nested in, if any. */
@@ -585,7 +567,7 @@ public class MistaggedListCheck extends StructTreeCheck {
             }
         }
 
-        private List<Issue> detectMisshapenLists() {
+        private List<Issue> detectMismatches() {
             List<Issue> issues = new ArrayList<>();
             for (OpenList list : listsOf(laidOut)) {
                 List<OwnedLine> bullets = list.bullets;
@@ -593,28 +575,19 @@ public class MistaggedListCheck extends StructTreeCheck {
                     continue;
                 }
                 List<OutlineBullet> outline = outlineOf(bullets);
-                Map<String, Integer> breaches = breachesOf(outline);
-                if (breaches.isEmpty()) {
+                Map<Mismatch, Integer> mismatches = mismatchesOf(outline);
+                if (mismatches.isEmpty()) {
                     continue;
                 }
                 Tag host = Tag.commonAncestorOf(bullets.stream().map(OwnedLine::owner).toList());
                 List<RebuildListFix.Piece> pieces = piecesOf(list.lines, outline);
                 issues.add(
                         new Issue(
-                                IssueType.LIST_MISSHAPEN,
+                                IssueType.LIST_MISMATCHED,
                                 IssueSev.WARNING,
                                 Locus.atElem(docCtx, host),
-                                misshapenMessage(bullets.size(), breaches),
+                                mismatchMessage(mismatches),
                                 pieces != null ? new RebuildListFix(pieces) : null));
-                logger.debug(
-                        "List of {} bullets under #{} breaches its outline: {}; owners {}{}",
-                        bullets.size(),
-                        host.objNum(),
-                        breaches,
-                        bullets.stream()
-                                .map(owned -> owned.line().page() + ":#" + owned.owner().objNum())
-                                .toList(),
-                        pieces != null ? "" : "; not rebuildable");
             }
             return issues;
         }
@@ -623,10 +596,10 @@ public class MistaggedListCheck extends StructTreeCheck {
          * Reads the list's extent into the pieces of a rebuild, one per element in reading order,
          * or returns null when the extent cannot be rebuilt: an element with lines outside the
          * list, one tagged with a grouping, list or table role that is no item's content, one
-         * opening on a continuation before its first bullet, one lumping bullets around inline
-         * markup, or a bullet in a table of contents, which the rebuild would turn into a plain
-         * list. Nor can it flatten a wrapper that also holds another list's bullets, which would
-         * leave that list's items loose.
+         * opening on a continuation before its first bullet, one holding items lumped around inline
+         * tags, or an item in a table of contents, which the rebuild would turn into a plain list.
+         * Nor can it remove a containing tag that also holds another list's items, which would
+         * leave those items loose.
          */
         private List<RebuildListFix.Piece> piecesOf(
                 List<OwnedLine> extent, List<OutlineBullet> outline) {
@@ -665,7 +638,7 @@ public class MistaggedListCheck extends StructTreeCheck {
             return holdsForeignBullets(extent) ? null : pieces;
         }
 
-        /** Whether a wrapper the rebuild would flatten holds bullets outside the list's extent. */
+        /** Whether a tag the rebuild would remove holds bullets outside the list's extent. */
         private boolean holdsForeignBullets(List<OwnedLine> extent) {
             Set<OwnedLine> inExtent = Collections.newSetFromMap(new IdentityHashMap<>());
             inExtent.addAll(extent);
@@ -679,7 +652,7 @@ public class MistaggedListCheck extends StructTreeCheck {
                     .anyMatch(owned -> flattened.stream().anyMatch(owned.owner()::isDescendantOf));
         }
 
-        /** Returns the outermost list wrapper in the unbroken chain above the element, or null. */
+        /** Returns the outermost list-related tag in the chain above the element, or null. */
         private static Tag outermostWrapperOf(Tag element) {
             Tag outermost = null;
             Tag parent = element.parent();
@@ -805,11 +778,12 @@ public class MistaggedListCheck extends StructTreeCheck {
         }
 
         /**
-         * Tallies the ways the tagging breaks the outline: every bullet opens an item of its own,
-         * items under one parent share one list, and a sublist nests under its parent item.
+         * Counts items by tagging mismatch. Of the items lumped into one list item, only those
+         * after the first are counted. A loose or lumped item is counted only in that category;
+         * other items can count as both stray and mis-nested.
          */
-        private static Map<String, Integer> breachesOf(List<OutlineBullet> outline) {
-            Map<String, Integer> breaches = new LinkedHashMap<>();
+        private static Map<Mismatch, Integer> mismatchesOf(List<OutlineBullet> outline) {
+            Map<Mismatch, Integer> mismatches = new EnumMap<>(Mismatch.class);
             Set<Tag> itemsSeen = new HashSet<>();
             Map<OutlineBullet, Tag> listOfFirstChild = new LinkedHashMap<>();
             Tag topLevelList = null;
@@ -817,11 +791,11 @@ public class MistaggedListCheck extends StructTreeCheck {
             for (OutlineBullet bullet : outline) {
                 Tag item = nearestItemOf(bullet.at().owner());
                 if (item == null) {
-                    breaches.merge("outside any list item", 1, Integer::sum);
+                    mismatches.merge(Mismatch.LOOSE, 1, Integer::sum);
                     continue;
                 }
                 if (!itemsSeen.add(item)) {
-                    breaches.merge("sharing a list item", 1, Integer::sum);
+                    mismatches.merge(Mismatch.LUMPED, 1, Integer::sum);
                     continue;
                 }
 
@@ -837,26 +811,26 @@ public class MistaggedListCheck extends StructTreeCheck {
                         listOfFirstChild.put(bullet.parent(), list);
                     }
                 } else if (!siblingsList.equals(list)) {
-                    breaches.merge("in a different list from the items before it", 1, Integer::sum);
+                    mismatches.merge(Mismatch.STRAY, 1, Integer::sum);
                 }
 
                 if (bullet.parent() != null
                         && (list == null
                                 || !nestsUnder(
                                         list, nearestItemOf(bullet.parent().at().owner())))) {
-                    breaches.merge("in a sublist outside its parent item", 1, Integer::sum);
+                    mismatches.merge(Mismatch.MISNESTED, 1, Integer::sum);
                 }
             }
-            return breaches;
+            return mismatches;
         }
 
-        /** Summarizes a misshapen list's breaches, counted in bullets. */
-        private static String misshapenMessage(int bullets, Map<String, Integer> breaches) {
-            return bullets
-                    + " bullet glyphs tagged against their outline: "
-                    + breaches.entrySet().stream()
-                            .map(breach -> breach.getValue() + " " + breach.getKey())
-                            .collect(Collectors.joining(", "));
+        /** Summarizes tagging mismatches with a count of items in each category. */
+        private static String mismatchMessage(Map<Mismatch, Integer> mismatches) {
+            return mismatches.entrySet().stream()
+                    .map(
+                            mismatch ->
+                                    countOf(mismatch.getValue(), mismatch.getKey().label + " item"))
+                    .collect(Collectors.joining("; "));
         }
 
         /**

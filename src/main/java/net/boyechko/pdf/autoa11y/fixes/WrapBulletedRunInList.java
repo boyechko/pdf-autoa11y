@@ -284,7 +284,7 @@ public final class WrapBulletedRunInList implements IssueFix {
 
     @Override
     public int priority() {
-        return 10; // after the split fix (5), which rebuilds lumped items in place
+        return 10; // after the split fix (5), which splits lumped items in place
     }
 
     @Override

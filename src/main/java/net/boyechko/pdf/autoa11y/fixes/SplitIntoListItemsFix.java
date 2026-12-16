@@ -73,7 +73,7 @@ public final class SplitIntoListItemsFix implements IssueFix {
 
     @Override
     public String describe() {
-        return "Split lumped block into one list item per line";
+        return "Split lumped items into one list item each";
     }
 
     @Override
@@ -83,6 +83,6 @@ public final class SplitIntoListItemsFix implements IssueFix {
 
     @Override
     public String groupLabel() {
-        return "lumped blocks split into list items";
+        return "tags with lumped items split into list items";
     }
 }

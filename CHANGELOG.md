@@ -84,6 +84,10 @@ Versioning](https://semver.org/).
   any headings or prose mistagged into them in reading order.
 
 ### Changed
+- `MistaggedListCheck` warnings now count items by a small set of terms,
+  e.g. "2 loose items; 1 mis-nested item", defined in
+  `docs/checks-and-fixes.md`. Redundant debug messages from the check have
+  been removed.
 - `InvalidLinkUriCheck` now repairs URIs whose only fault is an unencoded
   character, such as a space, by percent-encoding it (`%20`). Only URIs that
   stay invalid after encoding are scribbled for manual review.

@@ -24,7 +24,7 @@ import org.slf4j.LoggerFactory;
  * inside the LBody of the item it belongs under, and an unbulleted element continuing an item joins
  * that item's LBody.
  *
- * <p>An element lumping several bullets is first split into one element per bullet by {@link
+ * <p>An element holding lumped items is first split into one element per bullet by {@link
  * SplitIntoListItemsFix}. Every L, LI and LBody wrapper holding the list's content is then
  * flattened: all it held — the list's content and anything else mistagged into it, such as a
  * heading — stands in its place, in order, and the new list is built where the first item stands.
@@ -112,9 +112,9 @@ public final class RebuildListFix implements IssueFix {
     }
 
     /**
-     * Places every piece in the outline, first splitting each one that lumps several items. The
-     * split leaves its items as consecutive LIs after the piece's own, which is where they are
-     * collected from.
+     * Places every piece in the outline, first splitting each one holding lumped items. The split
+     * leaves its items as consecutive LIs after the piece's own, which is where they are collected
+     * from.
      */
     private List<Placed> splitIntoItems(DocContext ctx) throws Exception {
         List<Placed> placed = new ArrayList<>();
