@@ -67,6 +67,19 @@ class MistaggedListCheckTest extends PdfTestBase {
             Path.of("src/test/resources/catalog_199-200.pdf");
 
     /**
+     * A catalog index page whose P #47 and P #10069 each open with an unbulleted lead-in sentence
+     * and then lump the bulleted program links after it, four and five of them.
+     */
+    private static final Path LEAD_IN_PDF = Path.of("src/test/resources/catalog_009.pdf");
+
+    /**
+     * Catalog pages whose Div #47 sets its items as loose paragraphs: P #67 on page 2 lumps two
+     * items, and P #68 opens with the tail of the second before lumping five more.
+     */
+    private static final Path CONTINUED_FROM_LOOSE_LUMP_PDF =
+            Path.of("src/test/resources/catalog_370-371.pdf");
+
+    /**
      * A catalog page whose Div #25 sets five bullets with two sublists, the first two-deep and the
      * fourth three-deep: P #26 lumps item 1 with its sublist, items 2-4 sit in L #27, the fourth
      * item's sublist is L #37 beside it rather than inside it, and item 5 is L #47 on its own. L
@@ -279,6 +292,38 @@ class MistaggedListCheckTest extends PdfTestBase {
             assertTrue(second.startsWith("Competently access"), second);
             assertTrue(second.endsWith("populations."), second);
         }
+    }
+
+    @Test
+    void leavesItemsLumpedAfterALeadInForReview() throws Exception {
+        // The lead-in is prose, not the end of an earlier item, so there is nothing to fold it
+        // into; splitting on the bullets alone would hand it to the first item.
+        MistaggedListCheck check = checkOf(LEAD_IN_PDF);
+
+        for (int objNum : List.of(47, 10069)) {
+            Issue issue =
+                    check.getIssues().stream()
+                            .filter(i -> i.type() == IssueType.LIST_ITEMS_LUMPED)
+                            .filter(i -> Integer.valueOf(objNum).equals(i.where().objNum()))
+                            .findFirst()
+                            .orElseThrow(() -> new AssertionError("P #" + objNum + " unreported"));
+            assertNull(issue.fix(), "P #" + objNum + " should be left for review");
+        }
+    }
+
+    @Test
+    void leavesContinuationOfALooseLumpForReview() throws Exception {
+        // The item P #68 continues is lumped into P #67, a loose paragraph outside any list, so
+        // neither folding into a list's previous item nor nesting under a lone opener applies.
+        MistaggedListCheck check = checkOf(CONTINUED_FROM_LOOSE_LUMP_PDF);
+
+        Issue issue =
+                check.getIssues().stream()
+                        .filter(i -> i.type() == IssueType.LIST_ITEMS_LUMPED)
+                        .filter(i -> Integer.valueOf(68).equals(i.where().objNum()))
+                        .findFirst()
+                        .orElseThrow(() -> new AssertionError("P #68 unreported"));
+        assertNull(issue.fix(), "P #68 should be left for review");
     }
 
     @Test
