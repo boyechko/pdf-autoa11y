@@ -10,6 +10,7 @@ import net.boyechko.pdf.autoa11y.core.ProcessingListener;
 import net.boyechko.pdf.autoa11y.issue.Issue;
 import net.boyechko.pdf.autoa11y.issue.IssueList;
 import net.boyechko.pdf.autoa11y.issue.IssueSev;
+import net.boyechko.pdf.autoa11y.issue.IssueStatus;
 import net.boyechko.pdf.autoa11y.validation.Check;
 import org.slf4j.LoggerFactory;
 
@@ -76,6 +77,9 @@ public class LoggingListener implements ProcessingListener {
     @Override
     public void onWarning(Issue issue) {
         String message = "ISSUE " + issue.message() + issueFormatter.format(issue.where());
+        if (issue.status() == IssueStatus.PARTIAL) {
+            message += "; partly repaired: " + issueFormatter.formatResolution(issue);
+        }
         IssueSev severity = issue.severity();
         if (severity == IssueSev.INFO) {
             logger.info("{}", message);
