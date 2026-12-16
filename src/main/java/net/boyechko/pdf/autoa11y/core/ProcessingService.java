@@ -21,6 +21,7 @@ import net.boyechko.pdf.autoa11y.document.DocContext;
 import net.boyechko.pdf.autoa11y.file.PdfCustodian;
 import net.boyechko.pdf.autoa11y.issue.Issue;
 import net.boyechko.pdf.autoa11y.issue.IssueList;
+import net.boyechko.pdf.autoa11y.issue.IssueStatus;
 import net.boyechko.pdf.autoa11y.issue.IssueType;
 import net.boyechko.pdf.autoa11y.validation.Check;
 import org.slf4j.Logger;
@@ -339,7 +340,11 @@ public class ProcessingService {
                         listener.onSuccess(check.passedMessage());
                     }
                     checkOutcomes.add(new CheckOutcome(check.getClass().getSimpleName(), issues));
-                    isDirty |= check.hasChangedDoc();
+                    // A partial fix changed the document without resolving its issue
+                    isDirty |=
+                            check.hasChangedDoc()
+                                    || issues.stream()
+                                            .anyMatch(i -> i.status() == IssueStatus.PARTIAL);
                 }
 
                 if (!KEEP_PIPELINE_TEMPS) {

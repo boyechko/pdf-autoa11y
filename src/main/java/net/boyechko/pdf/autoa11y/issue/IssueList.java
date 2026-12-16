@@ -102,7 +102,11 @@ public class IssueList extends ArrayList<Issue> {
             try {
                 fx.apply(ctx);
                 appliedFixes.add(fx);
-                i.markResolved(fx.describeLocated(ctx));
+                if (fx.isPartial()) {
+                    i.markPartial(fx.describeLocated(ctx));
+                } else {
+                    i.markResolved(fx.describeLocated(ctx));
+                }
             } catch (Exception ex) {
                 IssueMsg resolution = fx.describeLocated(ctx);
                 i.markFailed(

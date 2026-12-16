@@ -8,6 +8,8 @@ public enum IssueStatus {
     UNRESOLVED,
     /** The issue's fix ran successfully. */
     RESOLVED,
+    /** The issue's fix ran but left part of the issue for manual review. */
+    PARTIAL,
     /** Another fix covered the issue, so its own fix never ran. */
     SKIPPED,
     /** The issue's fix threw, leaving the issue unresolved. */

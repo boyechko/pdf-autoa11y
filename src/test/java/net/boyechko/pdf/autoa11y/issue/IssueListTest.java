@@ -107,6 +107,29 @@ class IssueListTest {
     }
 
     @Test
+    void applyFixesLeavesIssueOfPartialFixForReview() {
+        Issue partlyFixed =
+                new Issue(
+                        IssueType.LANGUAGE_NOT_SET,
+                        IssueSev.WARNING,
+                        "partly fixed",
+                        new StubFix(0) {
+                            @Override
+                            public boolean isPartial() {
+                                return true;
+                            }
+                        });
+        IssueList issues = new IssueList(List.of(partlyFixed));
+
+        IssueList resolved = issues.applyFixes(null);
+
+        assertEquals(IssueStatus.PARTIAL, partlyFixed.status());
+        assertTrue(resolved.isEmpty(), "a partial fix resolves nothing");
+        assertEquals(List.of(partlyFixed), issues.getRemainingIssues());
+        assertNotNull(partlyFixed.resolution(), "what the fix did is recorded");
+    }
+
+    @Test
     void excludingVerifiedTouchesDropsIssuesWhoseFixTouchesAVerifiedElement() {
         try (PdfDocument doc = new PdfDocument(new PdfWriter(new ByteArrayOutputStream()))) {
             doc.setTagged();

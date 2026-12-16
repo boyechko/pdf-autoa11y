@@ -19,6 +19,14 @@ public interface IssueFix {
         return 0;
     }
 
+    /**
+     * Whether the fix leaves part of its issue for manual review, so that the issue stays open once
+     * the fix has run.
+     */
+    default boolean isPartial() {
+        return false;
+    }
+
     /** Mutates the document to resolve the issue; must be idempotent. */
     void apply(DocContext ctx) throws Exception;
 

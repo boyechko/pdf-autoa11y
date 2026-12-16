@@ -76,7 +76,7 @@ public final class Issue {
         return status == IssueStatus.SKIPPED;
     }
 
-    /** Outcome message recorded by markResolved/markFailed; null while the issue is open. */
+    /** Outcome message recorded once a fix has run, or been skipped; null before then. */
     public IssueMsg resolution() {
         return resolution;
     }
@@ -84,6 +84,12 @@ public final class Issue {
     /** Records a successful (or superseded) fix outcome. */
     public void markResolved(IssueMsg resolution) {
         this.status = IssueStatus.RESOLVED;
+        this.resolution = Objects.requireNonNull(resolution, "resolution");
+    }
+
+    /** Records a fix that ran but left part of the issue for manual review. */
+    public void markPartial(IssueMsg resolution) {
+        this.status = IssueStatus.PARTIAL;
         this.resolution = Objects.requireNonNull(resolution, "resolution");
     }
 

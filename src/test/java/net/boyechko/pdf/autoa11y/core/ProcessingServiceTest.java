@@ -331,6 +331,22 @@ public class ProcessingServiceTest extends PdfTestBase {
         assertTrue(result.checkOutcomes().getLast().issues().isEmpty());
     }
 
+    @Test
+    void runWhoseOnlyFixIsPartialKeepsItsChanges() throws Exception {
+        ProcessingResult result =
+                new ProcessingService.ProcessingServiceBuilder()
+                        .withPdfCustodian(new PdfCustodian(createFigureWithTextPdf(), null))
+                        .withListener(new NoOpProcessingListener())
+                        .withChecks(List.of())
+                        .injectCheck(PartialFixCheck::new)
+                        .build()
+                        .remediate();
+
+        assertEquals(0, result.issuesResolved());
+        assertTrue(result.dirty(), "a partial fix still changed the document");
+        assertTrue(isStamped(result.tempOutputFile()));
+    }
+
     // ── Helpers ──────────────────────────────────────────────────────
 
     private static class EmptyCheck extends StructTreeCheck {
@@ -417,6 +433,55 @@ public class ProcessingServiceTest extends PdfTestBase {
                                 visit.locus(),
                                 "Detected figure issue",
                                 fix));
+            }
+            return true;
+        }
+    }
+
+    /** Retags the first Figure with a fix that leaves its issue partly unresolved. */
+    private static class PartialFixCheck extends StructTreeCheck {
+        private final IssueList issues = new IssueList();
+
+        @Override
+        public String name() {
+            return "Partial";
+        }
+
+        @Override
+        public String description() {
+            return "Partly fixes a figure";
+        }
+
+        @Override
+        public IssueList getIssues() {
+            return issues;
+        }
+
+        @Override
+        public boolean enterElement(Visit visit) {
+            if (PdfName.Figure.equals(visit.node().getRole())) {
+                issues.add(
+                        new Issue(
+                                IssueType.FIGURE_WITH_TEXT,
+                                IssueSev.WARNING,
+                                visit.locus(),
+                                "partly fixable",
+                                new IssueFix() {
+                                    @Override
+                                    public void apply(DocContext ctx) {
+                                        visit.node().setRole(PdfName.P);
+                                    }
+
+                                    @Override
+                                    public List<PdfStructElem> touchedElements() {
+                                        return List.of();
+                                    }
+
+                                    @Override
+                                    public boolean isPartial() {
+                                        return true;
+                                    }
+                                }));
             }
             return true;
         }
