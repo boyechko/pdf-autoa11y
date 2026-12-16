@@ -82,6 +82,23 @@ class AccessibilityReportTest {
     }
 
     @Test
+    void remainingPartlyFixedIssueSaysWhatWasRepaired() throws IOException {
+        Issue issue =
+                new Issue(
+                        IssueType.LIST_MISTAGGED,
+                        IssueSev.WARNING,
+                        Locus.atPage(2),
+                        "8 loose items");
+        issue.markPartial(new IssueMsg("Split lumped items", Locus.atPage(2)));
+        IssueList issues = new IssueList();
+        issues.add(issue);
+
+        String report = generateReport(resultWith(issues));
+
+        assertContains(report, "Split lumped items");
+    }
+
+    @Test
     void mixedResolvedAndRemainingGroupedCorrectly() throws IOException {
         IssueList issues = new IssueList();
 

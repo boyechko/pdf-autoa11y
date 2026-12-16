@@ -2,8 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package net.boyechko.pdf.autoa11y.ui;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
+import java.util.List;
 import net.boyechko.pdf.autoa11y.checks.LanguageSetCheck;
 import net.boyechko.pdf.autoa11y.checks.NeedlessNestingCheck;
 import net.boyechko.pdf.autoa11y.checks.SchemaValidationCheck;
@@ -114,6 +117,40 @@ public class FormattedListenerTest {
 
     private Issue issue(IssueType type, IssueSev severity, Integer page, String message) {
         return new Issue(type, severity, Locus.atPage(page), message);
+    }
+
+    @Test
+    void partlyFixedIssueUnderReviewSaysWhatWasRepaired() {
+        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+        FormattedListener reporter =
+                new FormattedListener(new PrintStream(buffer), VerbosityLevel.NORMAL);
+
+        reporter.onWarning(partlyFixedIssue());
+
+        assertTrue(buffer.toString().contains("Split lumped items"), buffer.toString());
+    }
+
+    @Test
+    void partlyFixedIssueInSummarySaysWhatWasRepaired() {
+        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+        FormattedListener reporter =
+                new FormattedListener(new PrintStream(buffer), VerbosityLevel.NORMAL);
+
+        reporter.onSummary(new IssueList(List.of(partlyFixedIssue())));
+
+        assertTrue(buffer.toString().contains("Split lumped items"), buffer.toString());
+    }
+
+    /** A mistagged list whose fix ran but left it for review. */
+    private static Issue partlyFixedIssue() {
+        Issue issue =
+                new Issue(
+                        IssueType.LIST_MISTAGGED,
+                        IssueSev.WARNING,
+                        Locus.atPage(2),
+                        "8 loose items");
+        issue.markPartial(new IssueMsg("Split lumped items", Locus.atPage(2)));
+        return issue;
     }
 
     private String normalize(ByteArrayOutputStream buffer) {

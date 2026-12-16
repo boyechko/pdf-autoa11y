@@ -162,7 +162,7 @@ public final class AccessibilityReport {
             }
         } else {
             for (Issue issue : issues) {
-                out.println("  - " + issue.message() + ISSUE_FORMATTER.format(issue.where()));
+                out.println("  - " + ISSUE_FORMATTER.formatIssue(issue));
             }
         }
     }

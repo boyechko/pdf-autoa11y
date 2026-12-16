@@ -88,10 +88,7 @@ public class FormattedListener implements ProcessingListener {
 
         if (verbosity.isAtLeast(VerbosityLevel.VERBOSE)) {
             for (Issue issue : issues) {
-                printLine(
-                        issue.message() + issueFormatter.format(issue.where()),
-                        WARNING,
-                        VerbosityLevel.VERBOSE);
+                printLine(issueFormatter.formatIssue(issue), WARNING, VerbosityLevel.VERBOSE);
             }
         }
     }
@@ -139,7 +136,7 @@ public class FormattedListener implements ProcessingListener {
                     printEmptyLine();
                     onSubsection("Manual review needed");
                     for (Issue issue : allIssues.getRemainingIssues()) {
-                        printLine(issue.message() + issueFormatter.format(issue.where()), WARNING);
+                        printLine(issueFormatter.formatIssue(issue), WARNING);
                     }
                 }
             }
@@ -164,7 +161,7 @@ public class FormattedListener implements ProcessingListener {
 
     @Override
     public void onWarning(Issue issue) {
-        printLine(issue.message() + issueFormatter.format(issue.where()), WARNING);
+        printLine(issueFormatter.formatIssue(issue), WARNING);
     }
 
     @Override

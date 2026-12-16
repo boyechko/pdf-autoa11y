@@ -87,8 +87,8 @@ Versioning](https://semver.org/).
 - `MistaggedListCheck` now reports each mistagged list once, as
   `LIST_MISTAGGED`, instead of also reporting its lumped and loose items
   separately. A list whose items can be fixed but which cannot be rebuilt as
-  a whole stays in manual review, marked `partial`; `-vv` output and the
-  remediation log say what was repaired.
+  a whole stays in manual review, marked `partial`; terminal output, the
+  `--report` file and the remediation log say what was repaired.
 - `MistaggedListCheck` warnings now count items by a small set of terms,
   e.g. "2 loose items; 1 mis-nested item", defined in
   `docs/checks-and-fixes.md`. Redundant debug messages from the check have
