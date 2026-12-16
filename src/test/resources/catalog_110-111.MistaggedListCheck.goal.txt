@@ -1,0 +1,85 @@
+------------------------- Page 1 ---
+Document #34 "__:STAMP 2026-12-15 Tue 20:50"
+  Art #35 "__www-washington-edu-students-gencat-program-B-EngineeringandMathematics-1092"
+    L #36
+      LI #37
+        LBody #38
+          P #39
+            [text &0] `Master of Science in…+48'
+    P #40
+      [text &1] `Admission Requirements'
+    P #41
+      [text &2] `Graduate degree program…+55'
+      Link #42
+        <link #25> /URI (https://grad.uw.edu/admission/find-a-program/program-detail/#!?progid=743)
+        [text &3] `Graduate'
+      Link #43
+        <link #26> /URI (https://grad.uw.edu/admission/find-a-program/program-detail/#!?progid=743)
+        [text &4] `Admissions Page'
+      [text &5] `for specific requirements.'
+    P #44
+      [text &6] `Master of Science in…+48'
+    P #45
+      [text &7] `Completion Requirements'
+    P #46
+      [text &8] `46 credits'
+    P #47
+      [text &9] `Choose thesis option or…+18'
+    P #48
+      [text &10] `Non-thesis option:'
+    L #49
+      LI #51
+        Lbl #52
+          [text &11] `1.'
+        LBody #53
+          [text &12] `Graduate Seminar (1 credit):…+9'
+      LI #54
+        Lbl #55
+          [text &13] `2.'
+        LBody #56
+          [text &14] `Advanced Courses (10…+65'
+      LI #57
+        Lbl #58
+          [text &15] `3.'
+        LBody #59
+          [text &16] `Elective Courses (35 credits…+85'
+    P #60
+      [text &17] `Thesis option:'
+    L #61
+      LI #63
+        Lbl #64
+          [text &18] `1.'
+        LBody #65
+          [text &19] `Graduate Seminar (1 credit):…+9'
+      LI #66
+        Lbl #67
+          [text &20] `2.'
+        LBody #68
+          [text &21] `Advanced Courses (10…+65'
+      LI #69
+        Lbl #70
+          [text &22] `3.'
+        LBody #71
+          [text &23] `Thesis (10 credits): B EE 700'
+      LI #72
+        Lbl #73
+          [text &24] `4.'
+        LBody #74
+          [text &25] `Elective Courses ( 25…+92'
+    P #75
+      [text &26] `Additional information:'
+    L #76 "__:76 // items 3"
+      LI #77
+        LBody #78
+          P #79
+            [text &27] `A maximum of 6 credits of B…+47'
+------------------------- Page 2 ---
+            [text &0] `students wishing to continue…+49'
+      LI #92
+        LBody #93
+          P #94
+            [text &1] `Students may use a maximum…+225'
+      LI #95
+        LBody #96
+          P #97
+            [text &2] `No Electrical Engineering…+139'

@@ -1,0 +1,72 @@
+------------------------- Page 1 ---
+Document #21 "__:STAMP 2026-12-15 Tue 20:50"
+  Art #22
+    P #23
+      [text &0] `citizenship. With diverse…+234'
+    H5 #24
+      [text &1] `Completion Requirements'
+    Div #25
+      L #87 "__:87 // REBUILD outline // items 5"
+        LI #88
+          LBody #89
+            P #26
+              [text &2] `10 credits of Composition…+11'
+            L #90
+              LI #91
+                LBody #92
+                  P #83
+                    [text &16] `B WRIT 133 OR B WRIT 134 OR…+35'
+              LI #93
+                LBody #94
+                  P #86
+                    [text &17] `B WRIT 135 OR ENGL 141 OR…+23'
+        LI #95
+          LBody #96
+            P #30
+              [text &3] `BISAES 305 Power, Dissent,…+33'
+        LI #97
+          LBody #98
+            P #33
+              [text &9] `BIS 312 Approaches to Social…+100'
+        LI #99
+          LBody #100
+            P #36
+              [text &10] `AES Courses (30 credits) to…+149'
+            L #101
+              LI #102
+                LBody #103
+                  P #40
+                    [text &4] `Historical and Social Inquiry'
+              LI #104
+                LBody #105
+                  P #43
+                    [text &11] `Textual Analysis and…+15'
+              LI #106
+                LBody #107
+                  P #46
+                    [text &12] `Critical Theory and Practice'
+        LI #108
+          LBody #109
+            P #50
+              [text &5] `Additional IAS Coursework…+141'
+    P #51
+      [text &6] `Total = 70 credits'
+    H5 #52
+      [text &7] `School of IAS Requirements & Policies'
+    L #53
+      LI #54
+        LBody #55
+          P #56
+            [text &8] `Residency Requirement: 30…+53'
+      LI #57
+        LBody #58
+          P #59
+            [text &13] `Cumulative GPA Requirement:…+52'
+      LI #60
+        LBody #61
+          P #62
+            [text &14] `Interdisciplinary Practices…+177'
+      LI #63
+        LBody #64
+          P #65
+            [text &15] `Upper Division Credit…+140'
