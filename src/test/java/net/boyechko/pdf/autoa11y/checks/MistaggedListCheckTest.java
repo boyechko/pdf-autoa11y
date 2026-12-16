@@ -487,7 +487,10 @@ class MistaggedListCheckTest extends PdfTestBase {
                             List.of());
 
             assertEquals(1, issues.size(), "one list with mismatched tagging: " + issues);
-            assertEquals(Tag.of(document).objNum(), issues.get(0).where().objNum());
+            assertEquals(
+                    Tag.of(second).objNum(),
+                    issues.get(0).where().objNum(),
+                    "located at the stray item");
             assertNotNull(issues.get(0).fix(), "the list can be rebuilt");
         }
     }

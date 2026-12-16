@@ -595,18 +595,17 @@ public class MistaggedListCheck extends StructTreeCheck {
                     continue;
                 }
                 List<OutlineBullet> outline = outlineOf(bullets);
-                Map<Mismatch, Integer> mismatches = mismatchesOf(outline);
+                Mismatches mismatches = mismatchesOf(outline);
                 if (mismatches.isEmpty()) {
                     continue;
                 }
-                Tag host = Tag.commonAncestorOf(bullets.stream().map(OwnedLine::owner).toList());
                 List<RebuildListFix.Piece> pieces = piecesOf(list.lines, outline);
                 issues.add(
                         new Issue(
                                 IssueType.LIST_MISTAGGED,
                                 IssueSev.WARNING,
-                                Locus.atElem(docCtx, host),
-                                mismatchMessage(mismatches),
+                                Locus.atElem(docCtx, mismatches.firstElement()),
+                                mismatches.message(),
                                 repairOf(
                                         placeFindings(list.lines),
                                         pieces != null ? new RebuildListFix(pieces) : null)));
@@ -845,8 +844,8 @@ public class MistaggedListCheck extends StructTreeCheck {
          * after the first are counted. A loose or lumped item is counted only in that category;
          * other items can count as both stray and mis-nested.
          */
-        private static Map<Mismatch, Integer> mismatchesOf(List<OutlineBullet> outline) {
-            Map<Mismatch, Integer> mismatches = new EnumMap<>(Mismatch.class);
+        private static Mismatches mismatchesOf(List<OutlineBullet> outline) {
+            Mismatches mismatches = new Mismatches();
             Set<Tag> itemsSeen = new HashSet<>();
             Map<OutlineBullet, Tag> listOfFirstChild = new LinkedHashMap<>();
             Tag topLevelList = null;
@@ -854,11 +853,11 @@ public class MistaggedListCheck extends StructTreeCheck {
             for (OutlineBullet bullet : outline) {
                 Tag item = nearestItemOf(bullet.at().owner());
                 if (item == null) {
-                    mismatches.merge(Mismatch.LOOSE, 1, Integer::sum);
+                    mismatches.count(Mismatch.LOOSE, bullet);
                     continue;
                 }
                 if (!itemsSeen.add(item)) {
-                    mismatches.merge(Mismatch.LUMPED, 1, Integer::sum);
+                    mismatches.count(Mismatch.LUMPED, bullet);
                     continue;
                 }
 
@@ -874,29 +873,51 @@ public class MistaggedListCheck extends StructTreeCheck {
                         listOfFirstChild.put(bullet.parent(), list);
                     }
                 } else if (!siblingsList.equals(list)) {
-                    mismatches.merge(Mismatch.STRAY, 1, Integer::sum);
+                    mismatches.count(Mismatch.STRAY, bullet);
                 }
 
                 if (bullet.parent() != null
                         && (list == null
                                 || !nestsUnder(
                                         list, nearestItemOf(bullet.parent().at().owner())))) {
-                    mismatches.merge(Mismatch.MISNESTED, 1, Integer::sum);
+                    mismatches.count(Mismatch.MISNESTED, bullet);
                 }
             }
             return mismatches;
         }
 
-        /** Describes the list by its count of items in each mismatch category. */
-        private static String mismatchMessage(Map<Mismatch, Integer> mismatches) {
-            return "List with "
-                    + mismatches.entrySet().stream()
-                            .map(
-                                    mismatch ->
-                                            countOf(
-                                                    mismatch.getValue(),
-                                                    mismatch.getKey().label + " item"))
-                            .collect(Collectors.joining("; "));
+        /** A list's items counted by tagging mismatch, and the first item that mismatches. */
+        private static final class Mismatches {
+            private final Map<Mismatch, Integer> counts = new EnumMap<>(Mismatch.class);
+            private OwnedLine first;
+
+            void count(Mismatch mismatch, OutlineBullet bullet) {
+                counts.merge(mismatch, 1, Integer::sum);
+                if (first == null) {
+                    first = bullet.at();
+                }
+            }
+
+            boolean isEmpty() {
+                return counts.isEmpty();
+            }
+
+            /** The element holding the first mismatched item, the best place to start looking. */
+            Tag firstElement() {
+                return first.owner();
+            }
+
+            /** Describes the list by its count of items in each mismatch category. */
+            String message() {
+                return "List with "
+                        + counts.entrySet().stream()
+                                .map(
+                                        mismatch ->
+                                                countOf(
+                                                        mismatch.getValue(),
+                                                        mismatch.getKey().label + " item"))
+                                .collect(Collectors.joining("; "));
+            }
         }
 
         /**
