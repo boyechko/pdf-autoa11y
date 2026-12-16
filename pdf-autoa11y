@@ -30,6 +30,18 @@ compile() {
         touch "$COMPILE_STAMP"
 }
 
+# True if HEAD moved (commit, checkout) since the last compile: the build
+# stamps `git describe` into the jar, which --version reports.
+head_moved() {
+    local ref
+    for ref in $(cd "$SCRIPT_DIR" && git rev-parse --path-format=absolute \
+        --git-path HEAD --git-path "$(git symbolic-ref -q HEAD || echo HEAD)" \
+        2>/dev/null); do
+        [ "$ref" -nt "$COMPILE_STAMP" ] && return 0
+    done
+    return 1
+}
+
 # Bootstrap from scratch if build artifacts are missing.
 if [ ! -f "$RUN_JAR" ] || [ ! -f "$CLASSPATH_FILE" ]; then
     echo "Bootstrapping compiled classes and dependency classpath..." >&2
@@ -37,11 +49,11 @@ if [ ! -f "$RUN_JAR" ] || [ ! -f "$CLASSPATH_FILE" ]; then
         echo "Failed to bootstrap. Cannot run." >&2
         exit 1
     fi
-# Recompile if any source file is newer than the last successful compile.
+# Recompile if any source file or HEAD is newer than the last successful compile.
 elif [ -d "$SRC_DIR" ] && \
-     [ -n "$(find "$SRC_DIR" -type f \( -name '*.java' -o -name '*.yaml' -o -name '*.xml' -o -name '*.properties' \) \
-            -newer "$COMPILE_STAMP" -print -quit 2>/dev/null)" ]; then
-    echo "Source files changed since last compile. Recompiling..." >&2
+     { [ -n "$(find "$SRC_DIR" -type f \( -name '*.java' -o -name '*.yaml' -o -name '*.xml' -o -name '*.properties' \) \
+            -newer "$COMPILE_STAMP" -print -quit 2>/dev/null)" ] || head_moved; }; then
+    echo "Sources or git HEAD changed since last compile. Recompiling..." >&2
     if ! compile; then
         echo "Warning: recompilation failed; running last good build." >&2
     fi
