@@ -9,23 +9,18 @@ import com.github.difflib.DiffUtils;
 import com.github.difflib.UnifiedDiffUtils;
 import com.github.difflib.patch.Patch;
 import com.itextpdf.kernel.pdf.PdfDocument;
-import com.itextpdf.kernel.pdf.PdfPage;
 import com.itextpdf.kernel.pdf.PdfReader;
-import com.itextpdf.kernel.pdf.tagging.PdfStructElem;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import net.boyechko.pdf.autoa11y.core.NoOpProcessingListener;
 import net.boyechko.pdf.autoa11y.core.ProcessingDefaults;
 import net.boyechko.pdf.autoa11y.core.ProcessingResult;
 import net.boyechko.pdf.autoa11y.core.ProcessingService;
-import net.boyechko.pdf.autoa11y.document.Content;
-import net.boyechko.pdf.autoa11y.document.StructTree;
+import net.boyechko.pdf.autoa11y.document.TreeSnapshot;
 import net.boyechko.pdf.autoa11y.file.PdfCustodian;
 import net.boyechko.pdf.autoa11y.tools.TreeDiagram;
 import org.junit.jupiter.api.Tag;
@@ -156,20 +151,8 @@ public class GoalDrivenIntegrationTest extends PdfTestBase {
 
     private String readStructureTree(Path pdfPath) throws Exception {
         try (PdfDocument doc = new PdfDocument(new PdfReader(pdfPath.toString()))) {
-            PdfStructElem docElem = StructTree.findDocument(doc.getStructTreeRoot());
-            if (docElem == null) {
-                return "<no Document element>";
-            }
-            Map<Content.PageMcid, Content.McidContent> mcidInfo = new HashMap<>();
-            for (int i = 1; i <= doc.getNumberOfPages(); i++) {
-                PdfPage page = doc.getPage(i);
-                int pageNum = i;
-                Content.extractContentForPage(page)
-                        .forEach(
-                                (mcid, mc) ->
-                                        mcidInfo.put(new Content.PageMcid(pageNum, mcid), mc));
-            }
-            return TreeDiagram.toDetailedTreeString(docElem, mcidInfo, TreeDiagram.Style.PLAIN)
+            return TreeDiagram.toDetailedTreeString(
+                            TreeSnapshot.capture(doc), TreeDiagram.Style.PLAIN)
                     .strip();
         }
     }
