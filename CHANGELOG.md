@@ -31,12 +31,14 @@ Versioning](https://semver.org/).
   that subtree and read content from just its pages, so refreshing one
   section of a long document is quick. Works on `.xml` exports too.
 - New `tools/run` launcher for the Java tools in `tools/`, e.g.
-  `tools/run SplitOffLbl in.pdf out.pdf 235 27`. It needs no prior build and
-  keeps the project's own classes off the classpath, so tools stay standalone.
+  `tools/run SplitOffLbl --page=235 --mcid=27 in.pdf`. It needs no prior
+  build and keeps the project's own classes off the classpath, so tools stay
+  standalone.
 - New `tools/SplitOffLbl.java`: splits a leading or trailing `*` footnote
   marker off a marked-content block into its own `Lbl`, cutting inside the
   text run where Acrobat can't. The `Lbl` is wrapped in a `P`, ready to retag
-  as a `Reference` or `Note`. Chain runs to split several blocks.
+  as a `Reference` or `Note`. Edits the PDF in place unless given an output
+  path, so repeated runs split several blocks.
 - New optional `UnmarkedListItemCheck`: finds content mistagged as list items,
   such as headings and paragraphs, by marking each item the page sets without
   a bullet or number `__!BREAK_OUT`; items with a `Lbl` are left alone. Every

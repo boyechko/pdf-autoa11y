@@ -16,7 +16,7 @@
 # when pom.xml is newer.
 #
 # Examples:
-#   tools/run SplitOffLbl catalog.pdf out.pdf 235 27
+#   tools/run SplitOffLbl --page=235 --mcid=27 catalog.pdf
 #   tools/run AuditParentTree in.pdf
 set -euo pipefail
 

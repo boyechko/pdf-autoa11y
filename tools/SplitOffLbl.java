@@ -2,12 +2,13 @@
 // spaces) off the start or end of a marked-content block into its own Lbl, for
 // when Acrobat can't cut the text run finely enough.
 //
-//   tools/run SplitOffLbl <in.pdf> <out.pdf> <page> <mcid>
+//   tools/run SplitOffLbl --page=N --mcid=N <in.pdf> [<out.pdf>]
 //
+// Without <out.pdf>, <in.pdf> is overwritten; on failure it is left untouched.
 // The cut is made inside the Tj/TJ string, so no glyph moves. The new Lbl is
 // inserted beside the block's MCR in the same parent, wrapped in a P to retag
-// as a Reference or Note (e.g. via --annotate-tree). Run again on the output
-// to split another block.
+// as a Reference or Note (e.g. via --annotate-tree). Run again to split another
+// block.
 // Refuses a block with a marker at neither end or both, or one where a BT/ET or
 // nested marked content sits between the marker and the block's edge.
 import com.itextpdf.io.source.PdfTokenizer;
@@ -37,6 +38,7 @@ import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -55,29 +57,58 @@ public class SplitOffLbl {
 
     private static final Set<String> NESTING_OPS = Set.of("BT", "ET", "BDC", "BMC", "EMC");
 
+    private static final String USAGE = "usage: SplitOffLbl --page=N --mcid=N <in.pdf> [<out.pdf>]";
+
     public static void main(String[] args) throws Exception {
-        if (args.length != 4) {
-            System.err.println("usage: SplitOffLbl <in.pdf> <out.pdf> <page> <mcid>");
-            System.exit(2);
-        }
-        int pageNum = Integer.parseInt(args[2]);
-        int mcid = Integer.parseInt(args[3]);
-        try (PdfDocument doc = new PdfDocument(new PdfReader(args[0]), new PdfWriter(args[1]))) {
-            PdfPage page = doc.getPage(pageNum);
-            for (int i = 0; i < page.getContentStreamCount(); i++) {
-                PdfStream stream = page.getContentStream(i);
-                List<Op> block = blockOf(stream, page, mcid);
-                if (block != null) {
-                    split(doc, page, stream, block, mcid);
-                    return;
-                }
+        Integer pageNum = null;
+        Integer mcid = null;
+        List<String> paths = new ArrayList<>();
+        for (String arg : args) {
+            if (arg.startsWith("--page=")) {
+                pageNum = Integer.parseInt(arg.substring("--page=".length()));
+            } else if (arg.startsWith("--mcid=")) {
+                mcid = Integer.parseInt(arg.substring("--mcid=".length()));
+            } else if (arg.startsWith("--")) {
+                usage();
+            } else {
+                paths.add(arg);
             }
-            throw new IllegalStateException("MCID " + mcid + " not found on page " + pageNum);
-        } catch (Exception e) {
-            // PdfWriter has already written an unchanged copy; don't leave it to be chained on.
-            Files.deleteIfExists(Path.of(args[1]));
-            throw e;
         }
+        if (pageNum == null || mcid == null || paths.isEmpty() || paths.size() > 2) {
+            usage();
+        }
+        Path in = Path.of(paths.get(0));
+        Path out = Path.of(paths.get(paths.size() - 1));
+        // iText can't write over the file it reads, so write beside the output and move it in
+        // only on success; a failed run leaves both files as they were.
+        Path tmp = Files.createTempFile(out.toAbsolutePath().getParent(), ".SplitOffLbl-", ".pdf");
+        try {
+            try (PdfDocument doc =
+                    new PdfDocument(new PdfReader(in.toString()), new PdfWriter(tmp.toString()))) {
+                splitOnPage(doc, pageNum, mcid);
+            }
+            Files.move(tmp, out, StandardCopyOption.REPLACE_EXISTING);
+        } finally {
+            Files.deleteIfExists(tmp);
+        }
+    }
+
+    private static void usage() {
+        System.err.println(USAGE);
+        System.exit(2);
+    }
+
+    private static void splitOnPage(PdfDocument doc, int pageNum, int mcid) throws Exception {
+        PdfPage page = doc.getPage(pageNum);
+        for (int i = 0; i < page.getContentStreamCount(); i++) {
+            PdfStream stream = page.getContentStream(i);
+            List<Op> block = blockOf(stream, page, mcid);
+            if (block != null) {
+                split(doc, page, stream, block, mcid);
+                return;
+            }
+        }
+        throw new IllegalStateException("MCID " + mcid + " not found on page " + pageNum);
     }
 
     /** Returns the ops from the MCID's BDC through its matching EMC, or null if absent. */
