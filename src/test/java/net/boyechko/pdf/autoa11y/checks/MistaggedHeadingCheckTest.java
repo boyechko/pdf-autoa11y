@@ -347,7 +347,7 @@ class MistaggedHeadingCheckTest extends PdfTestBase {
                     issues.stream().filter(i -> i.type() == IssueType.MISTAGGED_HEADING).toList();
             assertEquals(1, retags.size(), "Only the second top-size paragraph is retagged");
             assertTrue(
-                    retags.getFirst().message().contains("Mistagged H2"),
+                    retags.getFirst().message().startsWith("Heading should be H2:"),
                     "Retagged to H2, not a second H1");
         }
     }
@@ -359,7 +359,10 @@ class MistaggedHeadingCheckTest extends PdfTestBase {
         return retags.stream()
                 .map(Issue::message)
                 .filter(message -> message.contains("\"" + text + "\""))
-                .map(message -> message.substring("Mistagged ".length(), message.indexOf(':')))
+                .map(
+                        message ->
+                                message.substring(
+                                        "Heading should be ".length(), message.indexOf(':')))
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("no retag issue for \"" + text + "\""));
     }

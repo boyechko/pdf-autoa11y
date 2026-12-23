@@ -150,7 +150,7 @@ public class MistaggedHeadingCheck extends StructTreeCheck {
                         IssueType.MISTAGGED_HEADING,
                         IssueSev.WARNING,
                         visit.locus(),
-                        "Mistagged "
+                        "Heading should be "
                                 + headingLevel.getValue()
                                 + ": \""
                                 + getTruncatedText(visit)
