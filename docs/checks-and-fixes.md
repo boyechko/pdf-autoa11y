@@ -75,7 +75,7 @@ Each check runs as its own pipeline step, in the order defined by
 |---|---|---|---|
 | Fragmented Paragraph | Detects one paragraph split across adjacent P tags | Merges them into one P | `FragmentedParagraphCheck` |
 | Fused Paragraph | Detects several paragraphs fused into one P | Splits at paragraph ends | `FusedParagraphCheck` |
-| Skipped Heading Level | Detects headings that skip a level, such as an H4 right after an H2, or an `Art` that does not open with an H1 | None (manual) | `SkippedHeadingLevelCheck` |
+| Skipped Heading Level | Detects headings that skip a level, such as an H4 right after an H2, or an `Art` that does not open with an H1 | Marks the heading and those that depend on it to move up; an `Art` opening below H1 is manual | `SkippedHeadingLevelCheck` |
 | Heading-Sized Text (*optional*) | Detects P elements set larger than body text, except inside lists, tables and the like; existing headings are trusted | Marks them for retagging as headings | `HeadingSizedTextCheck` |
 | Mistagged List | Detects bulleted content that should be lists | Wraps in (sub)list structure, merging split lists | `MistaggedListCheck` |
 | Adjacent Lists | Detects adjacent sibling lists | Merges each run into its first list | `AdjacentListsCheck` |

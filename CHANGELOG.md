@@ -87,8 +87,9 @@ Versioning](https://semver.org/).
 
 ### Changed
 - `MistaggedHeadingCheck` is replaced by two checks. `SkippedHeadingLevelCheck`
-  runs by default and reports headings that skip a level, judging by tags
-  alone. `HeadingSizedTextCheck` is optional and proposes headings for
+  runs by default and finds headings that skip a level, judging by tags
+  alone, and marks them and the headings that depend on them to move up.
+  `HeadingSizedTextCheck` is optional and proposes headings for
   paragraphs set larger than body text. Existing headings are no longer
   re-leveled by font size.
 - `MistaggedListCheck` now reports each mistagged list once, as

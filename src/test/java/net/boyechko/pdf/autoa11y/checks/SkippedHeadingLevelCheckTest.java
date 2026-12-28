@@ -8,6 +8,8 @@ import com.itextpdf.kernel.pdf.PdfDocument;
 import com.itextpdf.kernel.pdf.PdfName;
 import com.itextpdf.kernel.pdf.PdfWriter;
 import com.itextpdf.kernel.pdf.tagging.PdfStructElem;
+import java.util.List;
+import java.util.stream.Stream;
 import net.boyechko.pdf.autoa11y.PdfTestBase;
 import net.boyechko.pdf.autoa11y.document.DocContext;
 import net.boyechko.pdf.autoa11y.document.DocValue.Scribble;
@@ -80,7 +82,92 @@ class SkippedHeadingLevelCheckTest extends PdfTestBase {
         }
     }
 
+    @Test
+    void fixMovesUpTheSkippingHeadingAndThoseBelowOrBesideIt() throws Exception {
+        try (PdfDocument pdfDoc = new PdfDocument(new PdfWriter(testOutputStream()))) {
+            PdfStructElem docElem = newDocument(pdfDoc);
+            List<PdfStructElem> headings =
+                    addHeadings(pdfDoc, docElem, "H1", "H3", "H4", "H3", "H2", "H3");
+
+            applyFixes(pdfDoc);
+
+            assertEquals(
+                    List.of("", "H2", "H3", "H2", "", ""),
+                    headings.stream().map(h -> proposedRole(h)).toList(),
+                    "headings from the H2 on were right already");
+        }
+    }
+
+    @Test
+    void fixClosesASkipWithinASkip() throws Exception {
+        try (PdfDocument pdfDoc = new PdfDocument(new PdfWriter(testOutputStream()))) {
+            PdfStructElem docElem = newDocument(pdfDoc);
+            List<PdfStructElem> headings = addHeadings(pdfDoc, docElem, "H1", "H3", "H5");
+
+            applyFixes(pdfDoc);
+
+            assertEquals(
+                    List.of("", "H2", "H3"), headings.stream().map(h -> proposedRole(h)).toList());
+        }
+    }
+
+    @Test
+    void fixLeavesAnExistingInstructionAlone() throws Exception {
+        try (PdfDocument pdfDoc = new PdfDocument(new PdfWriter(testOutputStream()))) {
+            PdfStructElem docElem = newDocument(pdfDoc);
+            List<PdfStructElem> headings = addHeadings(pdfDoc, docElem, "H1", "H3");
+            Tag.of(headings.get(1)).scribble(Scribble.user("!ARTIFACT"));
+
+            applyFixes(pdfDoc);
+
+            assertEquals("!ARTIFACT", Tag.of(headings.get(1)).scribble().value());
+        }
+    }
+
+    @Test
+    void openingBelowH1HasNoFix() throws Exception {
+        try (PdfDocument pdfDoc = new PdfDocument(new PdfWriter(testOutputStream()))) {
+            PdfStructElem docElem = newDocument(pdfDoc);
+            List<PdfStructElem> headings = addHeadings(pdfDoc, docElem, "H2", "H3");
+
+            IssueList issues = new SkippedHeadingLevelCheck().findIssues(new DocContext(pdfDoc));
+
+            assertEquals(Tag.of(headings.getFirst()).objNum(), objNumOf(issues));
+            assertNull(issues.getFirst().fix());
+        }
+    }
+
+    @Test
+    void skipIsReportedWithoutAFixWhenItWouldMoveAVerifiedHeading() throws Exception {
+        try (PdfDocument pdfDoc = new PdfDocument(new PdfWriter(testOutputStream()))) {
+            PdfStructElem docElem = newDocument(pdfDoc);
+            List<PdfStructElem> headings = addHeadings(pdfDoc, docElem, "H1", "H3", "H4");
+            Tag.of(headings.get(2)).scribble(Scribble.user(Scribble.VERIFIED_TOKEN));
+
+            IssueList issues = new SkippedHeadingLevelCheck().findIssues(new DocContext(pdfDoc));
+
+            assertEquals(1, issues.size());
+            assertNull(issues.getFirst().fix());
+        }
+    }
+
     // == Helpers =========================================================
+
+    private static void applyFixes(PdfDocument pdfDoc) {
+        DocContext ctx = new DocContext(pdfDoc);
+        new SkippedHeadingLevelCheck().findIssues(ctx).applyFixes(ctx);
+    }
+
+    /** Returns the role the heading is marked to be given, or "" when it is not marked. */
+    private static String proposedRole(PdfStructElem heading) {
+        String instruction = Tag.of(heading).scribble().instruction();
+        return instruction == null ? "" : instruction.replace("!SET_ROLE ", "");
+    }
+
+    private static List<PdfStructElem> addHeadings(
+            PdfDocument pdfDoc, PdfStructElem parent, String... roles) {
+        return Stream.of(roles).map(role -> addKid(pdfDoc, parent, role)).toList();
+    }
 
     private static int objNumOf(IssueList issues) {
         return issues.getFirst().where().objNum();
