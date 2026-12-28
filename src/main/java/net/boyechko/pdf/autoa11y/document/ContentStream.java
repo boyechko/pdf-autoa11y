@@ -17,9 +17,11 @@ import com.itextpdf.kernel.pdf.canvas.parser.util.PdfCanvasParser;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -115,7 +117,8 @@ public final class ContentStream {
 
     /**
      * The block's operator geometry: the opening BDC's bytes and byte range, the closing EMC's byte
-     * range, the text objects and show operators inside the block, and hazards that rule out
+     * range, the text objects and show operators inside the block, the edits deleting inert
+     * marked-content pairs nested in it (see {@link #isInertMarker}), and hazards that rule out
      * relocating the marked-content boundaries.
      */
     public record BlockShape(
@@ -126,6 +129,7 @@ public final class ContentStream {
             int emcEnd,
             List<TextSpan> textSpans,
             List<Integer> showOffsets,
+            List<Edit> inertMarkerDeletions,
             boolean irregular,
             boolean paintsOutsideText) {}
 
@@ -281,6 +285,11 @@ public final class ContentStream {
         boolean irregular = false;
         boolean paintsOutsideText = false;
 
+        // Nested blocks still open, innermost last: true for an inert one, which the split deletes
+        // and which neither deepens the block nor hides its lines.
+        Deque<Boolean> nested = new ArrayDeque<>();
+        List<Edit> inertMarkerDeletions = new ArrayList<>();
+
         // Per-line size tracking: each line's effective (matrix-scaled) font size is captured at
         // its
         // first show, and adjacent lines are later diffed to find the size-change offsets. A "line"
@@ -302,33 +311,44 @@ public final class ContentStream {
             pos.apply(op, operands);
 
             if ("BDC".equals(op) || "BMC".equals(op)) {
-                depth++;
-                irregular = true; // nested blocks defeat boundary relocation
-            } else if ("EMC".equals(op)) {
-                if (--depth == 0) {
-                    if (insideText && !bdcInsideText) {
-                        irregular = true; // block closes inside a text object it did not open in
-                    }
-                    BlockShape shape =
-                            new BlockShape(
-                                    Arrays.copyOfRange(contentBytes, bdcStart, bdcEnd),
-                                    bdcStart,
-                                    bdcEnd,
-                                    opStart,
-                                    (int) tokenizer.getPosition(),
-                                    List.copyOf(textSpans),
-                                    List.copyOf(showOffsets),
-                                    irregular,
-                                    paintsOutsideText);
-                    return new SplitPlan(
-                            stream,
-                            tag,
-                            splits,
-                            sizeChangeOffsets(splits, lineSizes),
-                            bdcInsideText,
-                            bdcTextEnd,
-                            shape);
+                boolean inert = isInertMarker(operands);
+                nested.push(inert);
+                if (inert) {
+                    inertMarkerDeletions.add(deletion(opStart, tokenizer));
+                } else {
+                    depth++;
+                    irregular = true; // nested blocks defeat boundary relocation
                 }
+            } else if ("EMC".equals(op) && !nested.isEmpty()) {
+                if (nested.pop()) {
+                    inertMarkerDeletions.add(deletion(opStart, tokenizer));
+                } else {
+                    depth--;
+                }
+            } else if ("EMC".equals(op)) {
+                if (insideText && !bdcInsideText) {
+                    irregular = true; // block closes inside a text object it did not open in
+                }
+                BlockShape shape =
+                        new BlockShape(
+                                Arrays.copyOfRange(contentBytes, bdcStart, bdcEnd),
+                                bdcStart,
+                                bdcEnd,
+                                opStart,
+                                (int) tokenizer.getPosition(),
+                                List.copyOf(textSpans),
+                                List.copyOf(showOffsets),
+                                List.copyOf(inertMarkerDeletions),
+                                irregular,
+                                paintsOutsideText);
+                return new SplitPlan(
+                        stream,
+                        tag,
+                        splits,
+                        sizeChangeOffsets(splits, lineSizes),
+                        bdcInsideText,
+                        bdcTextEnd,
+                        shape);
             } else if ("BT".equals(op)) {
                 if (insideText) {
                     irregular = true;
@@ -402,6 +422,31 @@ public final class ContentStream {
                 paintsOutsideText = true;
             }
         }
+    }
+
+    /**
+     * True for a nested BMC, or a BDC with an empty inline property list, that is not an artifact:
+     * marked content no structure element can own and that says nothing about its content, such as
+     * the {@code /P <<>>BDC} Word's PDFMaker leaves inside blocks Acrobat later tags. Deleting the
+     * pair changes nothing for readers.
+     */
+    private static boolean isInertMarker(List<PdfObject> operands) {
+        if (!(operands.get(0) instanceof PdfName tag) || PdfName.Artifact.equals(tag)) {
+            return false;
+        }
+        return switch (operatorOf(operands)) {
+            case "BMC" -> true;
+            case "BDC" -> operands.get(1) instanceof PdfDictionary dict && dict.isEmpty();
+            default -> false;
+        };
+    }
+
+    /**
+     * An edit replacing the operation just parsed, from its start to the tokenizer's position, with
+     * a space that keeps its neighbours apart.
+     */
+    private static Edit deletion(int opStart, PdfTokenizer tokenizer) {
+        return new Edit(opStart, (int) tokenizer.getPosition() - opStart, ascii(" "));
     }
 
     /**
@@ -532,7 +577,7 @@ public final class ContentStream {
                 String marker = "\nEMC " + bdcMarker(plan.tag(), mcids.nextFor(i + 1)) + "\n";
                 edits.add(new Edit(spliceOffsets.get(i), 0, ascii(marker)));
             }
-            return edits;
+            return withInertMarkersDeleted(edits, plan);
         }
         BlockShape shape = plan.shape();
         if (shape.irregular()) {
@@ -549,7 +594,16 @@ public final class ContentStream {
                             + " block would leave painted content outside any marked-content"
                             + " block");
         }
-        return relocatedEdits(plan, spliceOffsets, mcids);
+        return withInertMarkersDeleted(relocatedEdits(plan, spliceOffsets, mcids), plan);
+    }
+
+    /**
+     * Appends the deletions of the block's inert nested markers. They go last so that, sorted
+     * stably by offset, an insertion at a deleted marker's offset still lands before it.
+     */
+    private static List<Edit> withInertMarkersDeleted(List<Edit> edits, SplitPlan plan) {
+        edits.addAll(plan.shape().inertMarkerDeletions());
+        return edits;
     }
 
     /**

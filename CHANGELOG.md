@@ -138,6 +138,10 @@ Versioning](https://semver.org/).
   abbreviations; see `docs/remediation-log.md`.
 
 ### Fixed
+- `!SPLIT_LINES` and the other line splits no longer refuse content that
+  Word's PDFMaker wrapped in an extra, unnumbered marked-content block
+  before Acrobat tagged it; the empty wrapper is dropped as part of the
+  split.
 - Issues whose fix failed now say why in the manual-review list, e.g. a
   `!SPLIT_LINES` that found too few lines to split.
 - `IrregularTocCheck` no longer nests a `P` inside each entry's `P` when the

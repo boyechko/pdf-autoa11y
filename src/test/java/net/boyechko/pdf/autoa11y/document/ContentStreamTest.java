@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package net.boyechko.pdf.autoa11y.document;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 
 import com.itextpdf.kernel.pdf.PdfDocument;
 import com.itextpdf.kernel.pdf.PdfName;
@@ -13,6 +13,7 @@ import com.itextpdf.kernel.pdf.PdfWriter;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.List;
 import net.boyechko.pdf.autoa11y.document.ContentStream.SplitPlan;
 import org.junit.jupiter.api.Test;
 
@@ -123,5 +124,96 @@ class ContentStreamTest {
                     plan.sizeChangeOffsets().get(0),
                     "the size change is the second boundary, not the wrap");
         }
+    }
+
+    /**
+     * The Word-export shape of a three-line footer: Acrobat's auto-tagger opened the numbered block
+     * outside the text object, around the unnumbered block PDFMaker had already put inside it.
+     */
+    private static final String INERT_NESTED_BLOCK =
+            """
+            /P <</MCID 52 >>BDC
+            BT
+            /P <<>>BDC
+            /TT1 7 Tf
+            43.2 50.88 Td
+            (Line one)Tj
+            0 -8.5 TD
+            (Line two)Tj
+            0 -8.5 Td
+            (Line three)Tj
+            EMC
+            ET
+            EMC
+            """;
+
+    @Test
+    void findsLinesInsideAnInertNestedBlock() throws Exception {
+        try (PdfDocument doc = new PdfDocument(new PdfWriter(new ByteArrayOutputStream()))) {
+            PdfPage page = pageWithContent(doc, INERT_NESTED_BLOCK);
+
+            SplitPlan plan = ContentStream.planLineSplit(page, 52);
+
+            assertEquals(2, plan.splitOffsets().size(), "three lines yield two line boundaries");
+        }
+    }
+
+    @Test
+    void splittingDropsTheInertNestedBlock() throws Exception {
+        try (PdfDocument doc = new PdfDocument(new PdfWriter(new ByteArrayOutputStream()))) {
+            PdfPage page = pageWithContent(doc, INERT_NESTED_BLOCK);
+            SplitPlan plan = ContentStream.planLineSplit(page, 52);
+
+            List<ContentStream.Edit> edits =
+                    ContentStream.blockEditsFor(
+                            plan, plan.splitOffsets(), segment -> 100 + segment);
+            ContentStream.applyEdits(plan.stream(), edits);
+
+            String result = new String(plan.stream().getBytes(), StandardCharsets.ISO_8859_1);
+            assertFalse(result.contains("<<>>"), result);
+            assertTrue(result.contains("/MCID 101") && result.contains("/MCID 102"), result);
+            assertEquals(count(result, "BDC"), count(result, "EMC"), result);
+            for (int mcid : List.of(52, 101, 102)) {
+                assertTrue(
+                        ContentStream.planLineSplit(page, mcid).splitOffsets().isEmpty(),
+                        "MCID " + mcid + " now holds one line");
+            }
+        }
+    }
+
+    @Test
+    void nestedArtifactStillBlocksTheSplit() throws Exception {
+        String content = INERT_NESTED_BLOCK.replace("/P <<>>BDC", "/Artifact BMC");
+        try (PdfDocument doc = new PdfDocument(new PdfWriter(new ByteArrayOutputStream()))) {
+            PdfPage page = pageWithContent(doc, content);
+
+            SplitPlan plan = ContentStream.planLineSplit(page, 52);
+
+            assertTrue(plan.splitOffsets().isEmpty(), "lines inside an artifact are not split");
+        }
+    }
+
+    @Test
+    void nestedBlockWithPropertiesStillBlocksTheSplit() throws Exception {
+        String content = INERT_NESTED_BLOCK.replace("/P <<>>BDC", "/Span <</ActualText (x)>>BDC");
+        try (PdfDocument doc = new PdfDocument(new PdfWriter(new ByteArrayOutputStream()))) {
+            PdfPage page = pageWithContent(doc, content);
+
+            SplitPlan plan = ContentStream.planLineSplit(page, 52);
+
+            assertTrue(plan.splitOffsets().isEmpty(), "a block with properties is kept whole");
+        }
+    }
+
+    private static PdfPage pageWithContent(PdfDocument doc, String content) {
+        PdfPage page = doc.addNewPage();
+        PdfStream stream = new PdfStream(content.getBytes(StandardCharsets.ISO_8859_1));
+        stream.makeIndirect(doc);
+        page.getPdfObject().put(PdfName.Contents, stream);
+        return page;
+    }
+
+    private static int count(String text, String token) {
+        return text.split(token, -1).length - 1;
     }
 }
