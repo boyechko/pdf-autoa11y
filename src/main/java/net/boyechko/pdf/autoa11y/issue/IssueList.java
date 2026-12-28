@@ -108,11 +108,8 @@ public class IssueList extends ArrayList<Issue> {
                     i.markResolved(fx.describeLocated(ctx));
                 }
             } catch (Exception ex) {
-                IssueMsg resolution = fx.describeLocated(ctx);
-                i.markFailed(
-                        new IssueMsg(
-                                resolution.message() + " failed: " + ex.getMessage(),
-                                resolution.where()));
+                String reason = ex.getMessage() != null ? ex.getMessage() : ex.toString();
+                i.markFailed(new IssueMsg(reason, i.where()));
             }
         }
 

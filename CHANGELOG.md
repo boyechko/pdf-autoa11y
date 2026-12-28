@@ -138,6 +138,8 @@ Versioning](https://semver.org/).
   abbreviations; see `docs/remediation-log.md`.
 
 ### Fixed
+- Issues whose fix failed now say why in the manual-review list, e.g. a
+  `!SPLIT_LINES` that found too few lines to split.
 - `IrregularTocCheck` no longer nests a `P` inside each entry's `P` when the
   TOC was tagged as bare paragraphs; the entry's content goes straight into
   the `TOCI`'s single `P`. Empty leftover elements in the TOC no longer

@@ -87,7 +87,7 @@ class IssueListTest {
                         new StubFix(0) {
                             @Override
                             public void apply(DocContext ctx) {
-                                throw new IllegalStateException();
+                                throw new IllegalStateException("too few lines");
                             }
                         });
         Issue unfixable = new Issue(IssueType.LANGUAGE_NOT_SET, IssueSev.WARNING, "unfixable");
@@ -101,6 +101,10 @@ class IssueListTest {
         issues.applyFixes(null);
 
         assertTrue(failed.hasFailed());
+        assertEquals(
+                "too few lines",
+                failed.resolution().message(),
+                "a failure records only the reason, not the fix's description");
         assertFalse(failed.isResolved());
         assertFalse(unfixable.isResolved());
         assertTrue(successful.isResolved());

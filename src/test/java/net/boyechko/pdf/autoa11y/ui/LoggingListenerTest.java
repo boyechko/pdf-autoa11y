@@ -47,4 +47,18 @@ class LoggingListenerTest {
         assertTrue(logged.contains("8 loose items"), logged);
         assertTrue(logged.contains("Split lumped items"), logged);
     }
+
+    @Test
+    void failedFixSaysWhyItFailed() {
+        Issue issue =
+                new Issue(
+                        IssueType.LIST_MISTAGGED, IssueSev.WARNING, Locus.none(), "8 loose items");
+        issue.markFailed(new IssueMsg("too few lines", Locus.none()));
+
+        new LoggingListener().onWarning(issue);
+
+        String logged = appender.list.getFirst().getFormattedMessage();
+        assertTrue(logged.contains("8 loose items"), logged);
+        assertTrue(logged.contains("too few lines"), logged);
+    }
 }

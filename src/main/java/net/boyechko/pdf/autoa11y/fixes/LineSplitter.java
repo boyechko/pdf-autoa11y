@@ -61,8 +61,7 @@ final class LineSplitter {
         String pages = pageLabelOf(ctx, plans);
         List<Integer> sizes = itemSizes.resolve(lineCount, pages);
         if (sizes.size() < 2) {
-            throw new IllegalStateException(
-                    "Splitting on " + pages + " would produce fewer than 2 items");
+            throw new IllegalStateException(nothingToSplit(lineCount));
         }
         validateSplices(plans, sizes);
 
@@ -102,6 +101,15 @@ final class LineSplitter {
             previous = plan.lastMcr();
         }
         return plans;
+    }
+
+    /** Explains why the lines found make a single item, which leaves nothing to split. */
+    private static String nothingToSplit(int lineCount) {
+        return switch (lineCount) {
+            case 0 -> "found no lines to split";
+            case 1 -> "found only one line, so there is nothing to split";
+            default -> "the spec puts all " + lineCount + " lines in one item";
+        };
     }
 
     /** Returns "page N" or "pages N-M" spanning the plans' pages in reading order. */

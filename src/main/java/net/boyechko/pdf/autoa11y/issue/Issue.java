@@ -101,7 +101,10 @@ public final class Issue {
         this.resolution = Objects.requireNonNull(resolution, "resolution");
     }
 
-    /** Records a failed fix attempt; the issue stays unresolved for manual-review reporting. */
+    /**
+     * Records a failed fix attempt and its reason; the issue stays unresolved for manual-review
+     * reporting.
+     */
     public void markFailed(IssueMsg resolution) {
         this.status = IssueStatus.FAILED;
         this.resolution = Objects.requireNonNull(resolution, "resolution");

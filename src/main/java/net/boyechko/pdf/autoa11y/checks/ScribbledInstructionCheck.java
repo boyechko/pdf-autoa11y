@@ -48,7 +48,7 @@ public class ScribbledInstructionCheck extends StructTreeCheck {
                             IssueType.SCRIBBLED_INSTRUCTION,
                             IssueSev.WARNING,
                             visit.locus(),
-                            "Scribbled instruction: " + scribble.value(),
+                            "Scribbled instruction '" + scribble.value() + "'",
                             new ScribbledInstructionFix(visit.node(), instruction)));
             return !ScribbledInstructionFix.isSubtreeInstruction(instruction);
         }
