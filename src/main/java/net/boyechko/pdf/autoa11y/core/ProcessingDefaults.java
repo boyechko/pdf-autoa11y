@@ -44,7 +44,7 @@ public final class ProcessingDefaults {
                 MistaggedListCheck::new,
                 IrregularTocCheck::new,
                 BadlyMarkedContentCheck::new,
-                MistaggedHeadingCheck::new,
+                SkippedHeadingLevelCheck::new,
                 EmptyElementCheck::new,
                 ScribbledInstructionCheck::new,
                 AdjacentListsCheck::new,
@@ -57,6 +57,7 @@ public final class ProcessingDefaults {
         return List.of(
                 ClearRoleMapCheck::new,
                 () -> new ReplaceRoleMapCheck(Map.of()),
+                HeadingSizedTextCheck::new,
                 InconsistentParentTreeCheck::new,
                 InlineDestinationsCheck::new,
                 MisartifactedTextCheck::new,

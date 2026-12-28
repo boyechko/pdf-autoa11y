@@ -15,7 +15,7 @@ import net.boyechko.pdf.autoa11y.document.DocValue.Scribble;
 import net.boyechko.pdf.autoa11y.document.Tag;
 import org.junit.jupiter.api.Test;
 
-class MistaggedHeadingFixTest extends PdfTestBase {
+class RetagAsHeadingFixTest extends PdfTestBase {
 
     @Test
     void marksElementWithToolAuthoredSetRoleInstruction() throws Exception {
@@ -26,7 +26,7 @@ class MistaggedHeadingFixTest extends PdfTestBase {
             PdfStructElem p = new PdfStructElem(pdfDoc, PdfName.P);
             document.addKid(p);
 
-            new MistaggedHeadingFix(p, PdfName.H3).apply(new DocContext(pdfDoc));
+            new RetagAsHeadingFix(p, PdfName.H3).apply(new DocContext(pdfDoc));
 
             // The fix proposes, rather than applies: the role stays P and a tool-authored
             // instruction is scribbled for a later ScribbledInstruction pass to execute.

@@ -46,7 +46,7 @@ import org.junit.jupiter.params.provider.MethodSource;
  * <p>Test cases are discovered by scanning {@code src/test/resources} for {@code
  * <base>[.<Check1+Check2>].goal.txt}: the optional check list scopes the run to those checks via
  * {@code onlyChecks} (otherwise all default checks run), and {@code <base>.pdf} is the input. So
- * {@code foo.MistaggedHeadingCheck.goal.txt} exercises only that check against {@code foo.pdf}.
+ * {@code foo.MistaggedListCheck.goal.txt} exercises only that check against {@code foo.pdf}.
  *
  * <p>Lines starting with {@code #} in a goal file are comments and are ignored, e.g. to note that a
  * goal is only partly correct. A tree dump never puts {@code #} at column 0.

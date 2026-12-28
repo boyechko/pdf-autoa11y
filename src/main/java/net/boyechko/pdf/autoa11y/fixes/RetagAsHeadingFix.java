@@ -12,16 +12,13 @@ import net.boyechko.pdf.autoa11y.document.Tag;
 import net.boyechko.pdf.autoa11y.issue.IssueFix;
 import net.boyechko.pdf.autoa11y.issue.IssueMsg;
 
-/** Retags a P or H1-H6 element as a heading of an appropriate level. */
-public class MistaggedHeadingFix implements IssueFix {
-
-    public static final List<String> ELEMENTS_TO_TAG =
-            List.of("P", "H1", "H2", "H3", "H4", "H5", "H6");
+/** Marks a P for retagging as a heading of the given level. */
+public class RetagAsHeadingFix implements IssueFix {
 
     private final PdfStructElem element;
     private final PdfName headingLevel;
 
-    public MistaggedHeadingFix(PdfStructElem element, PdfName headingLevel) {
+    public RetagAsHeadingFix(PdfStructElem element, PdfName headingLevel) {
         this.element = element;
         this.headingLevel = headingLevel;
     }
@@ -33,7 +30,7 @@ public class MistaggedHeadingFix implements IssueFix {
 
     @Override
     public void apply(DocContext ctx) {
-        if (!ELEMENTS_TO_TAG.contains(Tag.of(element).role())) {
+        if (!"P".equals(Tag.of(element).role())) {
             return;
         }
         Tag.of(element).scribble(Scribble.tool("!SET_ROLE " + headingLevel.getValue()));
@@ -51,6 +48,6 @@ public class MistaggedHeadingFix implements IssueFix {
 
     @Override
     public String groupLabel() {
-        return "Elements marked for retagging as headings";
+        return "Paragraphs marked for retagging as headings";
     }
 }
