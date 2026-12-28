@@ -22,7 +22,7 @@ the tool on the next run.
 | `!REORDER_KIDS` | Reorders kids by their `REORDER N` scribbles |
 | `!SET_ACTUAL_TEXT <text>` | Sets the element's `/ActualText` |
 | `!SET_ROLE <role>` | Changes the element's role |
-| `!SPLIT_LINES [<N>]` | Splits lumped one-line items into a list item per line |
+| `!SPLIT_LINES [<chain>] [<N>]` | Splits content at line boundaries, optionally into new structure |
 | `!UNLINK` | Unwraps a `Link`, removing its annotation |
 
 Each instruction is its own class in the `fixes.instruction` package,
@@ -296,34 +296,38 @@ one, e.g. `INST SET_ROLE P -> H2`.
 Instruction := "!SET_ROLE" Role
 ```
 
-## !SPLIT_LINES [\<N\>]
+## !SPLIT_LINES [\<chain\>] [\<N\>]
 
-Splits marked-content blocks that lump several one-line list items
-into one item per line. Acrobat's auto-tagger often marks a whole run of
-one-line items (e.g. course listings) as a single MCR under one `P`;
-retagging them by hand is laborious. This instruction rewrites the
-content stream so each line becomes its own `BDC...EMC` block with a
-fresh MCID, and gives each line its own `LI > LBody > P`.
+Splits marked-content blocks at their line boundaries. Acrobat's
+auto-tagger often marks a run of one-line items (e.g. course listings)
+as a single MCR under one `P`; retagging them by hand is laborious.
+This instruction rewrites the content stream so each line becomes its
+own `BDC...EMC` block with a fresh MCID, and the optional chain says
+what structure each line gets:
 
-The scribbled element's kids must all be MCRs (one or more, e.g. a
-`P` holding two MCRs that an artifact interrupts); each block is
-split at its line boundaries and every resulting line becomes an
-item, in reading order. The new list is always built where the
-scribbled element is, never joined to an enclosing list. A `P` is
-replaced by the list, becoming the first item's body. Any other
-element (e.g. an `LBody` or `Div` holding MCRs directly) stays put
-and receives the list as its sole kid, with the first line in a new
-`P`. A `P` inside a list item therefore becomes a sublist of that
-item; to make the lines items of the enclosing list instead, drag
-them out of the sublist in Acrobat.
+- **No chain:** the lines stay in the scribbled element, one MCR each.
+- **The element's own role** (e.g. `P` on a `P`): the element keeps
+  the first line, and each further line gets a new sibling of that
+  role right after it.
+- **Any other chain** (e.g. `Span`, or `LI>LBody>P`): each line gets
+  its own copy of the chain, built under the scribbled element in
+  reading order. The chain is written in either notation of
+  `!ADD_PARENT`, and must be linear.
 
-The element's MCRs may span pages (e.g. a lumped listing that runs
-over a page break); each block is located and split in its own page's
-content stream, and moved or newly minted MCRs carry an explicit
-`/Pg` where a bare MCID number would resolve to the wrong page.
-Intervening content between the MCRs (artifacted text, other
-marked-content blocks) is likewise fine — each block is located and
-split independently.
+Nothing is inferred beyond that: to split a lumped `P` into a list,
+change its role to `L` in Acrobat and scribble `!SPLIT_LINES
+LI>LBody>P`. A chain that makes an invalid tree (e.g. `TR` under a
+`P`) is built as written, and left for schema validation to report.
+
+The scribbled element's kids must be MCRs (one or more, e.g. a `P`
+holding two MCRs that an artifact interrupts) or inline elements such
+as a `Link`, which move whole into the item holding their first line.
+The MCRs may span pages (e.g. a lumped listing that runs over a page
+break); each block is located and split in its own page's content
+stream, and new content elements carry an explicit `/Pg` where a bare
+MCID number would resolve to the wrong page. Intervening content
+between the MCRs (artifacted text, other marked-content blocks) is
+likewise fine — each block is located and split independently.
 
 Line boundaries are text-positioning operators (`Td`, `TD`, `T*`,
 `Tm`, `'`, `"`) that follow shown text. The spec is optional: without
@@ -344,23 +348,25 @@ expressed in the scribble. The sizes must sum to the actual line
 count, or the instruction refuses.
 
 ```text
-Instruction := "!SPLIT_LINES" [ Spec ]
+Instruction := "!SPLIT_LINES" [ Chain ] [ Spec ]
+Chain       := Role { ">" Role }          (* or bracket notation; starts with a letter *)
 Spec        := N                          (* expected total lines, one item each, ≥ 2 *)
              | Group { "," Group }        (* per-item line counts, in reading order *)
 Group       := N                          (* one N-line item *)
              | N "x" K                    (* K consecutive N-line items *)
 ```
 
-**Example:**
+**Examples:**
 
 | Scribble | Before | After |
 |---|---|---|
-| `!SPLIT_LINES 3` | `LI[LBody[P[MCR₁₋₃]]]` | `LI[LBody[L[LI[LBody[P[MCR₁]]], LI[LBody[P[MCR₂]]], LI[LBody[P[MCR₃]]]]]]` |
-| `!SPLIT_LINES 3` on LBody | `LI[LBody[MCR₁₋₃]]` | `LI[LBody[L[LI[LBody[P[MCR₁]]], LI[LBody[P[MCR₂]]], LI[LBody[P[MCR₃]]]]]]` |
-| `!SPLIT_LINES 3` | `Sect[P[MCR₁₋₃]]` | `Sect[L[LI[LBody[P[MCR₁]]], LI[LBody[P[MCR₂]]], LI[LBody[P[MCR₃]]]]]` |
-| `!SPLIT_LINES 1,2` | `Sect[P[MCR₁₋₃]]` | `Sect[L[LI[LBody[P[MCR₁]]], LI[LBody[P[MCR₂₋₃]]]]]` — lines 2-3 stay one block |
-| `!SPLIT_LINES 2,1x2` | `Sect[P[MCR₁₋₄]]` | `Sect[L[LI[LBody[P[MCR₁₋₂]]], LI[LBody[P[MCR₃]]], LI[LBody[P[MCR₄]]]]]` — `1x2` is short for `1,1` |
-| `!SPLIT_LINES 2,1` | `Sect[P[MCR₁₋₂, MCR₃]]` | `Sect[L[LI[LBody[P[MCR₁₋₂]]], LI[LBody[P[MCR₃]]]]]` |
+| `!SPLIT_LINES 3` | `Sect[P[MCR₁₋₃]]` | `Sect[P[MCR₁, MCR₂, MCR₃]]` |
+| `!SPLIT_LINES P 3` | `Sect[P[MCR₁₋₃]]` | `Sect[P[MCR₁], P[MCR₂], P[MCR₃]]` |
+| `!SPLIT_LINES Span` | `P[MCR₁₋₂]` | `P[Span[MCR₁], Span[MCR₂]]` |
+| `!SPLIT_LINES LI>LBody>P 3` | `Sect[L[MCR₁₋₃]]` | `Sect[L[LI[LBody[P[MCR₁]]], LI[LBody[P[MCR₂]]], LI[LBody[P[MCR₃]]]]]` |
+| `!SPLIT_LINES P 1,2` | `Sect[P[MCR₁₋₃]]` | `Sect[P[MCR₁], P[MCR₂₋₃]]` — lines 2-3 stay one block |
+| `!SPLIT_LINES P 2,1x2` | `Sect[P[MCR₁₋₄]]` | `Sect[P[MCR₁₋₂], P[MCR₃], P[MCR₄]]` — `1x2` is short for `1,1` |
+| `!SPLIT_LINES P 2,1` | `Sect[P[MCR₁₋₂, MCR₃]]` | `Sect[P[MCR₁₋₂], P[MCR₃]]` |
 
 ## !UNLINK
 

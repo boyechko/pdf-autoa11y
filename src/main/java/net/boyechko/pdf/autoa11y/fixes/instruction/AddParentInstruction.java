@@ -5,13 +5,10 @@ package net.boyechko.pdf.autoa11y.fixes.instruction;
 import static net.boyechko.pdf.autoa11y.fixes.instruction.ScribbledInstruction.receipt;
 
 import com.itextpdf.kernel.pdf.tagging.PdfStructElem;
-import java.util.ArrayList;
 import java.util.List;
 import net.boyechko.pdf.autoa11y.document.DocContext;
 import net.boyechko.pdf.autoa11y.document.RoleMap;
 import net.boyechko.pdf.autoa11y.document.Tag;
-import net.boyechko.pdf.autoa11y.fixes.instruction.TagTemplate.NewStructure;
-import net.boyechko.pdf.autoa11y.fixes.instruction.TagTemplate.Wrapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -31,13 +28,7 @@ record AddParentInstruction(String tagExpr) implements ScribbledInstruction {
             return null;
         }
 
-        List<Wrapper> wrappers = TagTemplate.parse(tagExpr);
-        if (wrappers.size() != 1) {
-            throw new IllegalArgumentException(
-                    "!ADD_PARENT requires exactly one wrapper chain root, got: " + tagExpr);
-        }
-
-        List<String> chain = linearChain(wrappers.get(0));
+        List<String> chain = TagTemplate.parseChain(tagExpr);
 
         // Build the chain top-down: each wrapper must have /P set (via addKid on its own
         // parent) before we can addKid into it.
@@ -56,30 +47,5 @@ record AddParentInstruction(String tagExpr) implements ScribbledInstruction {
 
         Tag.of(element).moveTo(Tag.of(innermost));
         return receipt("ADD_PARENT " + tagExpr);
-    }
-
-    /**
-     * Flattens a linear chain of single-child wrappers into a list of role names, outermost first.
-     * Rejects branching (more than one child at any level) and kid ranges.
-     */
-    private List<String> linearChain(Wrapper root) {
-        List<String> names = new ArrayList<>();
-        Wrapper current = root;
-        while (true) {
-            if (!(current instanceof NewStructure ns)) {
-                throw new IllegalArgumentException(
-                        "!ADD_PARENT takes no kid ranges, got: " + tagExpr);
-            }
-            names.add(ns.tag());
-            if (ns.children().isEmpty()) {
-                return names;
-            }
-            if (ns.children().size() > 1) {
-                throw new IllegalArgumentException(
-                        "!ADD_PARENT requires a linear chain (one child per level), got: "
-                                + tagExpr);
-            }
-            current = ns.children().get(0);
-        }
     }
 }

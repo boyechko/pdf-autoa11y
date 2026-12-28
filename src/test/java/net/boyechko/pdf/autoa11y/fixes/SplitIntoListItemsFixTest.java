@@ -9,10 +9,8 @@ import com.itextpdf.io.source.PdfTokenizer;
 import com.itextpdf.io.source.RandomAccessFileOrArray;
 import com.itextpdf.io.source.RandomAccessSourceFactory;
 import com.itextpdf.kernel.pdf.PdfDocument;
-import com.itextpdf.kernel.pdf.PdfName;
 import com.itextpdf.kernel.pdf.PdfReader;
 import com.itextpdf.kernel.pdf.PdfWriter;
-import com.itextpdf.kernel.pdf.tagging.IStructureNode;
 import com.itextpdf.kernel.pdf.tagging.PdfStructElem;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
@@ -26,7 +24,6 @@ import net.boyechko.pdf.autoa11y.document.DocContext;
 import net.boyechko.pdf.autoa11y.document.MarkedContent;
 import net.boyechko.pdf.autoa11y.document.StructTree;
 import net.boyechko.pdf.autoa11y.document.Tag;
-import net.boyechko.pdf.autoa11y.fixes.instruction.ScribbledInstructionFix;
 import org.junit.jupiter.api.Test;
 
 class SplitIntoListItemsFixTest extends PdfTestBase {
@@ -314,56 +311,6 @@ class SplitIntoListItemsFixTest extends PdfTestBase {
                     1,
                     Tag.of(items.get(2)).descendantMarkedContent().size(),
                     "the 2 still groups two lines into one item");
-        }
-    }
-
-    @Test
-    void scribbledParagraphInListItemBecomesNestedList() throws Exception {
-        try (PdfDocument doc = openForStamping(CATALOG_PDF)) {
-            DocContext ctx = new DocContext(doc);
-            PdfStructElem p = elementOwningMcid(doc, 2, 16);
-            PdfStructElem lBody = (PdfStructElem) p.getParent();
-            PdfStructElem outerList = grandListOf(p);
-            int origIndex = Tag.of(lBody).kids().indexOf(Tag.of(p));
-
-            new ScribbledInstructionFix(p, "!SPLIT_LINES 9").apply(ctx);
-
-            assertEquals(1, listItems(outerList).size(), "no items joined the enclosing list");
-            PdfStructElem sublist = (PdfStructElem) lBody.getKids().get(origIndex);
-            assertEquals("L", Tag.of(sublist).role(), "P replaced by a new L in place");
-            List<PdfStructElem> items = listItems(sublist);
-            assertEquals(9, items.size());
-
-            Map<Integer, Content.McidContent> content =
-                    Content.extractContentForPage(doc.getPage(2));
-            assertTrue(itemText(items.get(0), content).startsWith("ELCBUS 300"));
-            assertTrue(itemText(items.get(8), content).startsWith("ELCBUS 382"));
-        }
-    }
-
-    @Test
-    void scribbledContainerHoldingMcrsGetsListInside() throws Exception {
-        try (PdfDocument doc = openForStamping(CATALOG_PDF)) {
-            DocContext ctx = new DocContext(doc);
-            PdfStructElem container = elementOwningMcid(doc, 2, 16);
-            container.setRole(PdfName.Div);
-
-            new ScribbledInstructionFix(container, "!SPLIT_LINES 9").apply(ctx);
-
-            List<IStructureNode> kids = container.getKids();
-            assertEquals(1, kids.size(), "the container's MCRs moved into the new list");
-            PdfStructElem list = (PdfStructElem) kids.get(0);
-            assertEquals("L", Tag.of(list).role());
-            List<PdfStructElem> items = listItems(list);
-            assertEquals(9, items.size());
-            Tag firstP = Tag.of(items.get(0)).children().get(0).children().get(0);
-            assertEquals("P", firstP.role(), "first line sits in a new P");
-
-            Map<Integer, Content.McidContent> content =
-                    Content.extractContentForPage(doc.getPage(2));
-            assertTrue(itemText(items.get(0), content).startsWith("ELCBUS 300"));
-            assertTrue(itemText(items.get(1), content).startsWith("ELCBUS 301"));
-            assertProperlyNestedOperators(doc.getPage(2).getContentBytes());
         }
     }
 

@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package net.boyechko.pdf.autoa11y.fixes;
 
-import com.itextpdf.kernel.pdf.PdfName;
 import com.itextpdf.kernel.pdf.PdfPage;
 import com.itextpdf.kernel.pdf.tagging.PdfStructElem;
 import net.boyechko.pdf.autoa11y.document.StructTree;
@@ -10,47 +9,25 @@ import net.boyechko.pdf.autoa11y.document.Tag;
 
 /**
  * Places split items as list items, each LI &gt; LBody &gt; content right after the previous item's
- * LI. The variants differ only in where the first item's LI comes from.
+ * LI. The first item joins the list enclosing the element when it sits in an LBody &gt; LI &gt; L
+ * chain; otherwise the element is wrapped in a new list at its own position.
  */
-enum ListPlacement implements ItemPlacement {
+final class ListPlacement implements ItemPlacement {
 
-    /**
-     * Joins the list enclosing the element when it sits in an LBody &gt; LI &gt; L chain, else
-     * wraps the element in a new list at its own position.
-     */
-    JOINING_ENCLOSING {
-        @Override
-        public PdfStructElem placeFirst(PdfStructElem element, PdfPage page) {
-            if (element.getParent() instanceof PdfStructElem parentElem
-                    && "LBody".equals(Tag.of(parentElem).role())) {
-                if (parentElem.getParent() instanceof PdfStructElem liElem
-                        && "LI".equals(Tag.of(liElem).role())
-                        && liElem.getParent() instanceof PdfStructElem listElem
-                        && "L".equals(Tag.of(listElem).role())) {
-                    return element;
-                }
-                throw new IllegalStateException(
-                        "Element's LBody parent is not inside an LI > L chain");
+    @Override
+    public PdfStructElem placeFirst(PdfStructElem element, PdfPage page) {
+        if (element.getParent() instanceof PdfStructElem parentElem
+                && "LBody".equals(Tag.of(parentElem).role())) {
+            if (parentElem.getParent() instanceof PdfStructElem liElem
+                    && "LI".equals(Tag.of(liElem).role())
+                    && liElem.getParent() instanceof PdfStructElem listElem
+                    && "L".equals(Tag.of(listElem).role())) {
+                return element;
             }
-            return wrapInNewList(element, page);
+            throw new IllegalStateException("Element's LBody parent is not inside an LI > L chain");
         }
-    },
-
-    /**
-     * Never joins: a P is wrapped in a new list at its own position, and any other element gets the
-     * new list as its sole kid, the first item's content in a new P.
-     */
-    IN_PLACE {
-        @Override
-        public PdfStructElem placeFirst(PdfStructElem element, PdfPage page) {
-            if ("P".equals(Tag.of(element).role())) {
-                return wrapInNewList(element, page);
-            }
-            ListAssembler assembler = assemblerFor(element);
-            PdfStructElem lBody = assembler.newItemBody(assembler.newListIn(element));
-            return assembler.newContentIn(lBody, PdfName.P, page);
-        }
-    };
+        return wrapInNewList(element, page);
+    }
 
     @Override
     public PdfStructElem placeNext(PdfStructElem previous, PdfPage page) {

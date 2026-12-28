@@ -6,10 +6,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Parser for the tag templates taken by {@code !ADD_CHILD} and {@code !ADD_PARENT}, in bracket
- * notation ({@code Lbl[1], LBody[2..]}) or as an Emmet abbreviation ({@code Lbl{1}+LBody{2..}}; see
- * {@link EmmetAbbreviation}). Both produce the same list of top-level {@link Wrapper}s; the grammar
- * is documented in {@code docs/scribbled-instructions.md}.
+ * Parser for the tag templates taken by {@code !ADD_CHILD}, {@code !ADD_PARENT} and {@code
+ * !SPLIT_LINES}, in bracket notation ({@code Lbl[1], LBody[2..]}) or as an Emmet abbreviation
+ * ({@code Lbl{1}+LBody{2..}}; see {@link EmmetAbbreviation}). Both produce the same list of
+ * top-level {@link Wrapper}s; the grammar is documented in {@code docs/scribbled-instructions.md}.
  */
 final class TagTemplate {
     private TagTemplate() {}
@@ -26,6 +26,33 @@ final class TagTemplate {
     record WrapRange(String tag, int from, int to) implements Wrapper {
         /** Sentinel: open-ended range (N..) to the last kid. */
         static final int OPEN_END = Integer.MAX_VALUE;
+    }
+
+    /**
+     * Parses a linear chain of new wrappers (one child per level, no kid ranges) into its role
+     * names, outermost first.
+     */
+    static List<String> parseChain(String expr) {
+        List<Wrapper> roots = parse(expr);
+        if (roots.size() != 1) {
+            throw new IllegalArgumentException("A chain requires exactly one root, got: " + expr);
+        }
+        List<String> names = new ArrayList<>();
+        Wrapper current = roots.get(0);
+        while (true) {
+            if (!(current instanceof NewStructure ns)) {
+                throw new IllegalArgumentException("A chain takes no kid ranges, got: " + expr);
+            }
+            names.add(ns.tag());
+            if (ns.children().isEmpty()) {
+                return names;
+            }
+            if (ns.children().size() > 1) {
+                throw new IllegalArgumentException(
+                        "A chain must be linear (one child per level), got: " + expr);
+            }
+            current = ns.children().get(0);
+        }
     }
 
     /** Parses a template into its top-level wrappers; brackets or commas mean bracket notation. */

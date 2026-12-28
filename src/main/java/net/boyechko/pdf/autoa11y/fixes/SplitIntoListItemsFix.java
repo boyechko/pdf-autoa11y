@@ -15,9 +15,7 @@ import net.boyechko.pdf.autoa11y.issue.IssueMsg;
  * pages; the structure tree gains one LI &gt; LBody &gt; P per additional item.
  *
  * <p>When the element already sits inside an LBody &gt; LI &gt; L chain the new items join that
- * list after the original item; a bare element is first wrapped in a new L at its own position. The
- * {@link #inPlace} variant never joins: a P is replaced by the new L, and any other element keeps
- * its place and receives the L as its sole kid, the first line in a new P.
+ * list after the original item; a bare element is first wrapped in a new L at its own position.
  *
  * <p>The spec is an optional safety catch and grouping control: a plain expected line count makes
  * the fix refuse when the actual total differs (e.g. an item wraps over two lines), and per-item
@@ -27,33 +25,25 @@ import net.boyechko.pdf.autoa11y.issue.IssueMsg;
 public final class SplitIntoListItemsFix implements IssueFix {
     private final PdfStructElem element;
     private final ItemSizes itemSizes;
-    private final ListPlacement placement;
 
     /** Splits at every detected line, deriving the item count from the content stream. */
     public SplitIntoListItemsFix(PdfStructElem element) {
-        this(element, ItemSizes.eachLine(), ListPlacement.JOINING_ENCLOSING);
+        this(element, ItemSizes.eachLine());
     }
 
     /** Splits into exactly {@code expectedLines} one-line items, refusing on a count mismatch. */
     public SplitIntoListItemsFix(PdfStructElem element, Integer expectedLines) {
-        this(element, ItemSizes.expecting(expectedLines), ListPlacement.JOINING_ENCLOSING);
+        this(element, ItemSizes.expecting(expectedLines));
     }
 
     /** Splits per the instruction's spec, as parsed by {@link ItemSizes#parse}. */
     public SplitIntoListItemsFix(PdfStructElem element, String spec) {
-        this(element, ItemSizes.parse(spec), ListPlacement.JOINING_ENCLOSING);
+        this(element, ItemSizes.parse(spec));
     }
 
-    /** Splits per the spec, building the new list where the element is rather than joining one. */
-    public static SplitIntoListItemsFix inPlace(PdfStructElem element, String spec) {
-        return new SplitIntoListItemsFix(element, ItemSizes.parse(spec), ListPlacement.IN_PLACE);
-    }
-
-    private SplitIntoListItemsFix(
-            PdfStructElem element, ItemSizes itemSizes, ListPlacement placement) {
+    private SplitIntoListItemsFix(PdfStructElem element, ItemSizes itemSizes) {
         this.element = element;
         this.itemSizes = itemSizes;
-        this.placement = placement;
     }
 
     @Override
@@ -68,7 +58,7 @@ public final class SplitIntoListItemsFix implements IssueFix {
 
     @Override
     public void apply(DocContext ctx) throws Exception {
-        new LineSplitter(element, itemSizes, placement).split(ctx);
+        new LineSplitter(element, itemSizes, new ListPlacement()).split(ctx);
     }
 
     @Override

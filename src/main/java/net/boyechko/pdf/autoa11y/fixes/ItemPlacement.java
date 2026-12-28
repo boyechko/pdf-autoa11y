@@ -19,7 +19,8 @@ interface ItemPlacement {
     PdfStructElem placeFirst(PdfStructElem element, PdfPage page);
 
     /**
-     * Creates the content element for the next item, of the previous item's role, right after it.
+     * Returns the content element for the next item, given the previous item's: typically a new
+     * one, right after it.
      */
     PdfStructElem placeNext(PdfStructElem previous, PdfPage page);
 

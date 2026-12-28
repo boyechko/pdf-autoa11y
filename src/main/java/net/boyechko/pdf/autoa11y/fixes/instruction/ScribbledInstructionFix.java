@@ -41,8 +41,8 @@ public class ScribbledInstructionFix implements IssueFix {
                             m -> new SetActualTextInstruction(m.group(1))),
                     new Syntax("!SET_ROLE\\s+(\\S+)", m -> new SetRoleInstruction(m.group(1))),
                     new Syntax(
-                            "!SPLIT_LINES(?:\\s+([\\d,x]+))?",
-                            m -> new SplitLinesInstruction(m.group(1))),
+                            "!SPLIT_LINES(?:\\s+([A-Za-z]\\S*))?(?:\\s+([\\d,x]+))?",
+                            m -> new SplitLinesInstruction(m.group(1), m.group(2))),
                     new Syntax("!UNLINK", m -> new UnlinkInstruction()));
 
     private final String instruction;

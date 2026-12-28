@@ -86,6 +86,10 @@ Versioning](https://semver.org/).
   any headings or prose mistagged into them in reading order.
 
 ### Changed
+- `!SPLIT_LINES` takes an optional chain naming the structure each line
+  gets: `!SPLIT_LINES P` makes sibling `P`s, `!SPLIT_LINES LI>LBody>P`
+  builds a list item per line under the scribbled `L`. Without a chain it
+  now only splits the content, one MCR per line, instead of building a list.
 - `MistaggedHeadingCheck` is replaced by two checks. `SkippedHeadingLevelCheck`
   runs by default and finds headings that skip a level, judging by tags
   alone, and marks them and the headings that depend on them to move up.
