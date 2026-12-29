@@ -38,7 +38,7 @@ Each check runs as its own pipeline step, in the order defined by
 |---|---|---|---|
 | Language Set | Verifies the document language is set | Sets language | `LanguageSetCheck` |
 | Tagged Pdf | Verifies the PDF is marked as tagged | Marks as tagged | `TaggedPdfCheck` |
-| PDF/UA Conformance | Detects false PDF/UA conformance claims in XMP metadata | Strips false claims | `PdfUaConformanceCheck` |
+| PDF/UA Conformance | Detects unverified PDF/UA conformance claims in XMP metadata | None (warning) | `PdfUaConformanceCheck` |
 | Tab Order | Verifies tab order follows structure tree order | Sets tab order | `TabOrderCheck` |
 
 ### Content and fonts

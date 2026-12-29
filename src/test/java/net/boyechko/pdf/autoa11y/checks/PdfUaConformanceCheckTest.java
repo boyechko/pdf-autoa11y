@@ -4,13 +4,11 @@ package net.boyechko.pdf.autoa11y.checks;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.itextpdf.kernel.pdf.PdfConformance;
 import com.itextpdf.kernel.pdf.PdfDocument;
 import com.itextpdf.kernel.pdf.PdfReader;
 import com.itextpdf.kernel.pdf.PdfUAConformance;
 import com.itextpdf.kernel.pdf.PdfWriter;
 import com.itextpdf.kernel.pdf.WriterProperties;
-import java.lang.reflect.Field;
 import java.nio.file.Path;
 import net.boyechko.pdf.autoa11y.PdfTestBase;
 import net.boyechko.pdf.autoa11y.document.DocContext;
@@ -25,41 +23,18 @@ class PdfUaConformanceCheckTest extends PdfTestBase {
     private final PdfUaConformanceCheck rule = new PdfUaConformanceCheck();
 
     @Test
-    void detectsFalsePdfUaClaim() throws Exception {
+    void warnsAboutPdfUaClaimWithoutOfferingFix() throws Exception {
         Path pdfPath = createPdfClaimingUa();
 
         try (PdfDocument doc = new PdfDocument(new PdfReader(pdfPath.toString()))) {
             DocContext ctx = new DocContext(doc);
             IssueList issues = rule.findIssues(ctx);
 
-            assertEquals(1, issues.size(), "Should detect false PDF/UA claim");
+            assertEquals(1, issues.size(), "Should detect PDF/UA claim");
             Issue issue = issues.get(0);
             assertEquals(IssueType.FALSE_PDFUA_CONFORMANCE, issue.type());
-            assertEquals(IssueSev.ERROR, issue.severity());
-            assertNotNull(issue.fix(), "Should have a fix");
-        }
-    }
-
-    @Test
-    void fixStripsPdfUaClaim() throws Exception {
-        Path pdfPath = createPdfClaimingUa();
-        Path fixedPath = testOutputPath("fixed.pdf");
-
-        // Apply the fix
-        try (PdfDocument doc =
-                new PdfDocument(
-                        new PdfReader(pdfPath.toString()), new PdfWriter(fixedPath.toString()))) {
-            DocContext ctx = new DocContext(doc);
-            IssueList issues = rule.findIssues(ctx);
-            assertEquals(1, issues.size());
-            issues.get(0).fix().apply(ctx);
-        }
-
-        // Verify the claim is gone
-        try (PdfDocument result = new PdfDocument(new PdfReader(fixedPath.toString()))) {
-            assertNull(
-                    result.getConformance().getUAConformance(),
-                    "PDF/UA claim should be stripped after fix");
+            assertEquals(IssueSev.WARNING, issue.severity());
+            assertNull(issue.fix(), "Should leave the claim for manual review");
         }
     }
 
@@ -75,17 +50,6 @@ class PdfUaConformanceCheckTest extends PdfTestBase {
             IssueList issues = rule.findIssues(ctx);
             assertTrue(issues.isEmpty(), "Should pass when no PDF/UA claim");
         }
-    }
-
-    /** Canary: fails if iText renames the field we clear via reflection. */
-    @Test
-    void pdfDocumentHasPdfConformanceField() throws Exception {
-        Field field = PdfDocument.class.getDeclaredField("pdfConformance");
-        assertEquals(
-                PdfConformance.class,
-                field.getType(),
-                "PdfDocument.pdfConformance field type changed — update"
-                        + " PdfUaConformanceCheck.clearCachedConformance()");
     }
 
     private Path createPdfClaimingUa() throws Exception {

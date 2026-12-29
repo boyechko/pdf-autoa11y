@@ -86,6 +86,8 @@ Versioning](https://semver.org/).
   any headings or prose mistagged into them in reading order.
 
 ### Changed
+- `PdfUaConformanceCheck` now only warns about an unverified PDF/UA
+  conformance claim; it no longer strips the claim from the metadata.
 - `!SPLIT_LINES` takes an optional chain naming the structure each line
   gets: `!SPLIT_LINES P` makes sibling `P`s, `!SPLIT_LINES LI>LBody>P`
   builds a list item per line under the scribbled `L`. Without a chain it

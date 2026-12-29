@@ -52,7 +52,6 @@ By default, the tool can automatically remediate issues such as:
 - Untagged link annotations by creating `Link` tags
 - Unexpected pushbutton widget annotations
 - Broken ligature mappings
-- Unverified PDF/UA conformance claims in XMP metadata
 - Common list-structure problems such as missing `LI` / `LBody`, flattened list
   hierarchies, and mislabeled bullets
 - Needless nesting, empty tags, some mistagged artifacts, and related structure
@@ -63,6 +62,7 @@ Some issues are detected but not automatically fixed. For example:
 - Missing alt text on figures
 - PDFs that are image-only and need OCR first
 - PDFs with no structure tree at all
+- Unverified PDF/UA conformance claims in XMP metadata
 
 Documents must already be tagged. The tool validates missing structure trees,
 but it does not create a full structure tree for an untagged PDF.
