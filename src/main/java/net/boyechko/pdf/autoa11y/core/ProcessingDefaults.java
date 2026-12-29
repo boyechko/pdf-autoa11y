@@ -22,7 +22,6 @@ public final class ProcessingDefaults {
                 ImageOnlyDocumentCheck::new,
                 StructureTreeExistsCheck::new,
                 MissingDocumentCheck::new,
-                StructTreeOrderCheck::new,
                 UnmarkedLinkCheck::new,
                 UnexpectedWidgetCheck::new,
                 BadlyMappedLigatureCheck::new,
@@ -46,10 +45,8 @@ public final class ProcessingDefaults {
                 BadlyMarkedContentCheck::new,
                 SkippedHeadingLevelCheck::new,
                 EmptyElementCheck::new,
-                ScribbledInstructionCheck::new,
                 AdjacentListsCheck::new,
-                SchemaValidationCheck::new,
-                StaleScribbleCheck::new);
+                SchemaValidationCheck::new);
     }
 
     /** Self-contained optional checks that can be activated directly. */
@@ -64,6 +61,9 @@ public final class ProcessingDefaults {
                 MissingPagePartsCheck::new,
                 NeedlessNestingCheck::new,
                 ReorderWebCapturesCheck::new,
+                ScribbledInstructionCheck::new,
+                StaleScribbleCheck::new,
+                StructTreeOrderCheck::new,
                 UnmarkedListItemCheck::new,
                 WrapWebCapturesCheck::new);
     }
