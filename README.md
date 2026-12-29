@@ -45,7 +45,6 @@ and repair.
 
 By default, the tool can automatically remediate issues such as:
 
-- Missing document language (`Lang`, defaulting to `en-US`)
 - Missing logical tab order (`Tabs/S`)
 - Missing tagged-PDF marker (`MarkInfo/Marked`)
 - Missing `Document` root element
@@ -63,6 +62,7 @@ Some issues are detected but not automatically fixed. For example:
 - PDFs that are image-only and need OCR first
 - PDFs with no structure tree at all
 - Unverified PDF/UA conformance claims in XMP metadata
+- Document default language, and elements tagged in another language
 
 Documents must already be tagged. The tool validates missing structure trees,
 but it does not create a full structure tree for an untagged PDF.

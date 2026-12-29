@@ -37,6 +37,7 @@ public final class ProcessingDefaults {
                 UnscopedTableHeaderCheck::new,
                 EmptyLinkTagCheck::new,
                 InvalidLinkUriCheck::new,
+                LanguageChangeCheck::new,
                 BadlySplitLinkCheck::new,
                 FragmentedParagraphCheck::new,
                 FusedParagraphCheck::new,

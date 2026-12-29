@@ -49,7 +49,7 @@ class AccessibilityReportTest {
         ProcessingResult result = resultWith(issues);
         String report = generateReport(result);
 
-        assertContains(report, "[RESOLVED] 1 language not set");
+        assertContains(report, "[RESOLVED] 1 document default language not set");
         assertContains(report, "  -> Set document language to \"en\"");
         assertContains(report, "Issues detected:  1");
         assertContains(report, "Issues resolved:  1");

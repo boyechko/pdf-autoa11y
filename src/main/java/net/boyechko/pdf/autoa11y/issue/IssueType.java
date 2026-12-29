@@ -9,7 +9,8 @@ public enum IssueType {
 
     // Document-level issues
     FALSE_PDFUA_CONFORMANCE("false PDF/UA conformance claim"),
-    LANGUAGE_NOT_SET("language not set"),
+    LANGUAGE_NOT_SET("document default language not set"),
+    DOCUMENT_LANGUAGE("document default language"),
     NOT_TAGGED_PDF("PDF not marked as tagged"),
     NO_STRUCT_TREE("structure tree missing"),
     TAB_ORDER_NOT_SET("tab order not set"),
@@ -25,6 +26,7 @@ public enum IssueType {
     FIGURE_MISSING_ALT("images missing alt text"),
     EMPTY_LINK_TAG("Link elements without description"),
     INVALID_LINK_URI("Link elements with invalid URIs"),
+    LANGUAGE_CHANGE("elements in a language other than the document default"),
     LINK_SPLIT_ACROSS_TAGS("single links split across several Link tags"),
     PARAGRAPH_FRAGMENTED("single paragraphs split across several P tags"),
     PARAGRAPH_FUSED("several paragraphs fused into a single P tag"),

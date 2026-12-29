@@ -8,6 +8,9 @@ Versioning](https://semver.org/).
 ## Unreleased
 
 ### Added
+- New `LanguageChangeCheck` reports, for manual review, each structure
+  element whose `/Lang` names a different language than the document
+  default language (region is ignored, so `zh` matches `zh-CN`).
 - `IrregularTocCheck` now also warns when a TOC already in `TOCI` form has
   several entries fused into one `TOCI`, judged by a line that stops short
   of the margin with room for the next line's first word. Warning only; no
@@ -86,6 +89,9 @@ Versioning](https://semver.org/).
   any headings or prose mistagged into them in reading order.
 
 ### Changed
+- `LanguageSetCheck` no longer sets a missing document default language to
+  `en-US`; it warns that the language is missing, or names it so it can
+  be confirmed.
 - `PdfUaConformanceCheck` now only warns about an unverified PDF/UA
   conformance claim; it no longer strips the claim from the metadata.
 - `!SPLIT_LINES` takes an optional chain naming the structure each line
