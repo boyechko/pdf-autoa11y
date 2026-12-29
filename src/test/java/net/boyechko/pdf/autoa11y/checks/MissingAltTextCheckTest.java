@@ -57,7 +57,7 @@ class MissingAltTextCheckTest extends PdfTestBase {
             IssueList issues = walker.walk(pdfDoc.getStructTreeRoot(), new DocContext(pdfDoc));
             assertTrue(
                     issues.isEmpty(),
-                    "Small figure should not be flagged (handled by MistaggedArtifactCheck)");
+                    "Small figure should not be flagged (handled by TaggedDecorationCheck)");
         }
     }
 

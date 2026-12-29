@@ -18,7 +18,7 @@ import java.util.TreeSet;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
-import net.boyechko.pdf.autoa11y.checks.MistaggedArtifactCheck;
+import net.boyechko.pdf.autoa11y.checks.BoilerplateTextCheck;
 import net.boyechko.pdf.autoa11y.checks.ReorderWebCapturesCheck;
 import net.boyechko.pdf.autoa11y.checks.ReplaceRoleMapCheck;
 import net.boyechko.pdf.autoa11y.checks.StaleScribbleCheck;
@@ -274,7 +274,7 @@ public class Cli {
     private static Supplier<Check> configuredSupplier(
             String checkName, Map<String, String> config) {
         return switch (checkName) {
-            case "MistaggedArtifactCheck" -> () -> new MistaggedArtifactCheck(config);
+            case "BoilerplateTextCheck" -> () -> new BoilerplateTextCheck(config);
             case "ReorderWebCapturesCheck" -> {
                 // YAML insertion order is preserved through SidecarConfig's LinkedHashMap, so the
                 // values list reflects the user's stated URL order.

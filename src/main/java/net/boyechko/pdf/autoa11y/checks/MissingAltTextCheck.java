@@ -52,7 +52,7 @@ public class MissingAltTextCheck extends StructTreeCheck {
         }
 
         Rectangle bounds = visit.docCtx().pages().bounds(visit.node(), pageNumber);
-        if (bounds == null || !MistaggedArtifactCheck.isMeaningfulSize(bounds)) {
+        if (bounds == null || !TaggedDecorationCheck.isMeaningfulSize(bounds)) {
             return true;
         }
 

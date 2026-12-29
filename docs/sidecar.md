@@ -48,7 +48,7 @@ a one-off run (see [CLI Override Behavior](#cli-override-behavior)).
 ```yaml
 checks:
   - StructureTreeExistsCheck
-  - MistaggedArtifactCheck
+  - BoilerplateTextCheck
   - ReplaceRoleMapCheck
   - SchemaValidationCheck
 ```
@@ -79,7 +79,7 @@ named after the check's class. The value is a flat string-to-string
 mapping passed to the check at construction time.
 
 ```yaml
-MistaggedArtifactCheck:
+BoilerplateTextCheck:
   page-number: '^\s*Page\s+\d+\s*(of\s+\d+)?\s*$'
   footer-url: 'https?://.*\[\d{1,2}/\d{1,2}/\d{4}.*\]'
 
@@ -100,7 +100,7 @@ ignored.
 
 | Check | Config shape | Effect |
 |---|---|---|
-| `MistaggedArtifactCheck` | `name: regex` map | Replaces built-in artifact patterns |
+| `BoilerplateTextCheck` | `name: regex` map | Replaces built-in boilerplate patterns |
 | `ReplaceRoleMapCheck` | `customRole: standardRole` map | Replaces the PDF's `/RoleMap` |
 | `StaleScribbleCheck` | `scope: ALL` or `scope: TOOL_AUTHORED` | Narrows which scribbles count as stale |
 

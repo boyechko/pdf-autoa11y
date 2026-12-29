@@ -89,6 +89,11 @@ Versioning](https://semver.org/).
   any headings or prose mistagged into them in reading order.
 
 ### Changed
+- `MistaggedArtifactCheck` is split in two. `TaggedDecorationCheck` (still a
+  default) artifacts space-only spacers and small graphics. The new optional
+  `BoilerplateTextCheck` only marks text matching its patterns `!ARTIFACT` for
+  review. Sidecar files must rename the `MistaggedArtifactCheck:` key to
+  `BoilerplateTextCheck:`.
 - `LanguageSetCheck` is renamed `DefaultLanguageCheck`, and it no longer
   sets a missing document default language to `en-US`; it warns that the
   language is missing, or names it so it can be confirmed. Update any

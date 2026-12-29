@@ -25,8 +25,6 @@ import com.itextpdf.layout.Document;
 import com.itextpdf.layout.element.Paragraph;
 import java.nio.file.Path;
 import java.util.Base64;
-import java.util.List;
-import java.util.Map;
 import net.boyechko.pdf.autoa11y.PdfTestBase;
 import net.boyechko.pdf.autoa11y.document.DocContext;
 import net.boyechko.pdf.autoa11y.fixes.MistaggedArtifactFix;
@@ -35,57 +33,22 @@ import net.boyechko.pdf.autoa11y.issue.IssueType;
 import net.boyechko.pdf.autoa11y.validation.StructTreeWalker;
 import org.junit.jupiter.api.Test;
 
-class MistaggedArtifactCheckTest extends PdfTestBase {
+class TaggedDecorationCheckTest extends PdfTestBase {
     private static final String ONE_PIXEL_PNG_BASE64 =
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO7Z0s0AAAAASUVORK5CYII=";
 
-    private Path createTestPdf() throws Exception {
-        String filename = "MistaggedArtifactCheckTest.pdf";
-        try (PdfDocument pdfDoc = new PdfDocument(new PdfWriter(testOutputStream(filename)))) {
-            pdfDoc.setTagged();
-            Document doc = new Document(pdfDoc);
-            doc.add(new Paragraph("This is a normal paragraph."));
-            doc.add(new Paragraph("https://example.com/path/to/page [1/5/2024 9:00:00 PM]"));
-            doc.close();
-        }
-        return testOutputPath(filename);
-    }
-
-    @Test
-    void defaultConstructorLoadsBuiltInPatterns() throws Exception {
-        Path pdfFile = createTestPdf();
-        try (PdfDocument pdfDoc = new PdfDocument(new PdfReader(pdfFile.toString()))) {
-            StructTreeWalker walker = new StructTreeWalker();
-            walker.addVisitor(new MistaggedArtifactCheck());
-            IssueList issues = walker.walk(pdfDoc.getStructTreeRoot(), new DocContext(pdfDoc));
-            assertTrue(issues.size() > 0, "Built-in patterns should detect footer URL+timestamp");
-            assertEquals(IssueType.MISTAGGED_ARTIFACT, issues.get(0).type());
-        }
-    }
-
-    @Test
-    void emptyRulesListDetectsNothing() throws Exception {
-        Path pdfFile = createTestPdf();
-        try (PdfDocument pdfDoc = new PdfDocument(new PdfReader(pdfFile.toString()))) {
-            StructTreeWalker walker = new StructTreeWalker();
-            walker.addVisitor(new MistaggedArtifactCheck(List.of()));
-            IssueList issues = walker.walk(pdfDoc.getStructTreeRoot(), new DocContext(pdfDoc));
-            assertEquals(0, issues.size(), "Empty rules list means no text artifacting");
-        }
-    }
-
     @Test
     void fixIsIdempotent() throws Exception {
-        Path inputFile = createTestPdf();
-        Path outputFile = testOutputPath("MistaggedArtifactCheckTest-fixed.pdf");
+        Path inputFile = createSpaceOnlySpanPdf("TaggedDecorationCheckTest-idempotent.pdf");
+        Path outputFile = testOutputPath("TaggedDecorationCheckTest-fixed.pdf");
         try (PdfDocument pdfDoc =
                 new PdfDocument(
                         new PdfReader(inputFile.toString()),
                         new PdfWriter(outputFile.toString()))) {
             DocContext ctx = new DocContext(pdfDoc);
-            PdfStructElem p =
-                    (PdfStructElem) pdfDoc.getStructTreeRoot().getKids().get(0).getKids().get(1);
-            MistaggedArtifactFix fix = new MistaggedArtifactFix(p);
+            PdfStructElem span =
+                    (PdfStructElem) pdfDoc.getStructTreeRoot().getKids().get(0).getKids().get(0);
+            MistaggedArtifactFix fix = new MistaggedArtifactFix(span);
 
             // Apply fix twice - should not throw
             fix.apply(ctx);
@@ -94,11 +57,11 @@ class MistaggedArtifactCheckTest extends PdfTestBase {
     }
 
     @Test
-    void detectsTinyTaggedImageAsMistaggedArtifact() throws Exception {
-        Path pdfFile = createTaggedImagePdf("MistaggedArtifactCheckTest-tiny-image.pdf", 12f);
+    void detectsTinyTaggedImageAsDecoration() throws Exception {
+        Path pdfFile = createTaggedImagePdf("TaggedDecorationCheckTest-tiny-image.pdf", 12f);
         try (PdfDocument pdfDoc = new PdfDocument(new PdfReader(pdfFile.toString()))) {
             StructTreeWalker walker = new StructTreeWalker();
-            walker.addVisitor(new MistaggedArtifactCheck());
+            walker.addVisitor(new TaggedDecorationCheck());
 
             IssueList issues = walker.walk(pdfDoc.getStructTreeRoot(), new DocContext(pdfDoc));
             assertEquals(
@@ -110,10 +73,10 @@ class MistaggedArtifactCheckTest extends PdfTestBase {
     @Test
     void detectsDecorativeFigureWithoutAltText() throws Exception {
         // 48pt is above the tiny threshold (20pt) but below meaningful (144w × 72h)
-        Path pdfFile = createTaggedImagePdf("MistaggedArtifactCheckTest-decorative.pdf", 48f);
+        Path pdfFile = createTaggedImagePdf("TaggedDecorationCheckTest-decorative.pdf", 48f);
         try (PdfDocument pdfDoc = new PdfDocument(new PdfReader(pdfFile.toString()))) {
             StructTreeWalker walker = new StructTreeWalker();
-            walker.addVisitor(new MistaggedArtifactCheck());
+            walker.addVisitor(new TaggedDecorationCheck());
 
             IssueList issues = walker.walk(pdfDoc.getStructTreeRoot(), new DocContext(pdfDoc));
             assertEquals(1, issues.size(), "Decorative figure without alt text should be flagged");
@@ -122,12 +85,12 @@ class MistaggedArtifactCheckTest extends PdfTestBase {
     }
 
     @Test
-    void doesNotFlagMeaningfulFigureAsMistaggedArtifact() throws Exception {
+    void doesNotFlagMeaningfulFigureAsDecoration() throws Exception {
         // 200pt × 200pt is above the meaningful thresholds (144w × 72h)
-        Path pdfFile = createTaggedImagePdf("MistaggedArtifactCheckTest-meaningful.pdf", 200f);
+        Path pdfFile = createTaggedImagePdf("TaggedDecorationCheckTest-meaningful.pdf", 200f);
         try (PdfDocument pdfDoc = new PdfDocument(new PdfReader(pdfFile.toString()))) {
             StructTreeWalker walker = new StructTreeWalker();
-            walker.addVisitor(new MistaggedArtifactCheck());
+            walker.addVisitor(new TaggedDecorationCheck());
 
             IssueList issues = walker.walk(pdfDoc.getStructTreeRoot(), new DocContext(pdfDoc));
             assertEquals(0, issues.size(), "Meaningful-size figure should not be auto-artifacted");
@@ -137,10 +100,10 @@ class MistaggedArtifactCheckTest extends PdfTestBase {
     @Test
     void doesNotFlagFigureWithAltText() throws Exception {
         Path pdfFile =
-                createTaggedImagePdf("MistaggedArtifactCheckTest-with-alt.pdf", 48f, "A photo");
+                createTaggedImagePdf("TaggedDecorationCheckTest-with-alt.pdf", 48f, "A photo");
         try (PdfDocument pdfDoc = new PdfDocument(new PdfReader(pdfFile.toString()))) {
             StructTreeWalker walker = new StructTreeWalker();
-            walker.addVisitor(new MistaggedArtifactCheck());
+            walker.addVisitor(new TaggedDecorationCheck());
 
             IssueList issues = walker.walk(pdfDoc.getStructTreeRoot(), new DocContext(pdfDoc));
             assertEquals(0, issues.size(), "Figure with alt text should not be flagged");
@@ -148,32 +111,11 @@ class MistaggedArtifactCheckTest extends PdfTestBase {
     }
 
     @Test
-    void detectsTextPatternFromCustomPatternMap() throws Exception {
-        Map<String, String> patterns =
-                Map.of("confidential-footer", "^\\s*CONFIDENTIAL\\s+FOOTER\\s*$");
-
-        Path pdfFile =
-                createTextPdf(
-                        "MistaggedArtifactCheckTest-custom-pattern.pdf",
-                        "Regular body text.",
-                        "CONFIDENTIAL FOOTER");
-        try (PdfDocument pdfDoc = new PdfDocument(new PdfReader(pdfFile.toString()))) {
-            StructTreeWalker walker = new StructTreeWalker();
-            walker.addVisitor(new MistaggedArtifactCheck(patterns));
-
-            IssueList issues = walker.walk(pdfDoc.getStructTreeRoot(), new DocContext(pdfDoc));
-            assertEquals(1, issues.size(), "Custom text pattern should be flagged");
-            assertEquals(IssueType.MISTAGGED_ARTIFACT, issues.get(0).type());
-            assertTrue(issues.get(0).message().contains("CONFIDENTIAL FOOTER"));
-        }
-    }
-
-    @Test
     void detectsFigureWithPathOnlyAsDecorative() throws Exception {
-        Path pdfFile = createTaggedPathPdf("MistaggedArtifactCheckTest-path-figure.pdf", 20f);
+        Path pdfFile = createTaggedPathPdf("TaggedDecorationCheckTest-path-figure.pdf", 20f);
         try (PdfDocument pdfDoc = new PdfDocument(new PdfReader(pdfFile.toString()))) {
             StructTreeWalker walker = new StructTreeWalker();
-            walker.addVisitor(new MistaggedArtifactCheck());
+            walker.addVisitor(new TaggedDecorationCheck());
 
             IssueList issues = walker.walk(pdfDoc.getStructTreeRoot(), new DocContext(pdfDoc));
             assertEquals(
@@ -184,10 +126,10 @@ class MistaggedArtifactCheckTest extends PdfTestBase {
 
     @Test
     void doesNotFlagLargePathFigureAsDecorative() throws Exception {
-        Path pdfFile = createTaggedPathPdf("MistaggedArtifactCheckTest-large-path.pdf", 200f);
+        Path pdfFile = createTaggedPathPdf("TaggedDecorationCheckTest-large-path.pdf", 200f);
         try (PdfDocument pdfDoc = new PdfDocument(new PdfReader(pdfFile.toString()))) {
             StructTreeWalker walker = new StructTreeWalker();
-            walker.addVisitor(new MistaggedArtifactCheck());
+            walker.addVisitor(new TaggedDecorationCheck());
 
             IssueList issues = walker.walk(pdfDoc.getStructTreeRoot(), new DocContext(pdfDoc));
             assertEquals(0, issues.size(), "Large path Figure should not be flagged");
@@ -196,10 +138,10 @@ class MistaggedArtifactCheckTest extends PdfTestBase {
 
     @Test
     void detectsSpaceOnlySpanAsArtifact() throws Exception {
-        Path pdfFile = createSpaceOnlySpanPdf("MistaggedArtifactCheckTest-space-span.pdf");
+        Path pdfFile = createSpaceOnlySpanPdf("TaggedDecorationCheckTest-space-span.pdf");
         try (PdfDocument pdfDoc = new PdfDocument(new PdfReader(pdfFile.toString()))) {
             StructTreeWalker walker = new StructTreeWalker();
-            walker.addVisitor(new MistaggedArtifactCheck());
+            walker.addVisitor(new TaggedDecorationCheck());
 
             IssueList issues = walker.walk(pdfDoc.getStructTreeRoot(), new DocContext(pdfDoc));
             assertEquals(1, issues.size(), "Space-only Span should be flagged");
@@ -210,13 +152,28 @@ class MistaggedArtifactCheckTest extends PdfTestBase {
 
     @Test
     void doesNotFlagSpanWithRealText() throws Exception {
-        Path pdfFile = createTextPdf("MistaggedArtifactCheckTest-real-span.pdf", "Real content");
+        Path pdfFile = createTextPdf("TaggedDecorationCheckTest-real-span.pdf", "Real content");
         try (PdfDocument pdfDoc = new PdfDocument(new PdfReader(pdfFile.toString()))) {
             StructTreeWalker walker = new StructTreeWalker();
-            walker.addVisitor(new MistaggedArtifactCheck(List.of()));
+            walker.addVisitor(new TaggedDecorationCheck());
 
             IssueList issues = walker.walk(pdfDoc.getStructTreeRoot(), new DocContext(pdfDoc));
             assertEquals(0, issues.size(), "Span with real text should not be flagged");
+        }
+    }
+
+    @Test
+    void leavesBoilerplateTextToBoilerplateTextCheck() throws Exception {
+        Path pdfFile =
+                createTextPdf(
+                        "TaggedDecorationCheckTest-boilerplate.pdf",
+                        "https://example.com/path/to/page [1/5/2024 9:00:00 PM]");
+        try (PdfDocument pdfDoc = new PdfDocument(new PdfReader(pdfFile.toString()))) {
+            StructTreeWalker walker = new StructTreeWalker();
+            walker.addVisitor(new TaggedDecorationCheck());
+
+            IssueList issues = walker.walk(pdfDoc.getStructTreeRoot(), new DocContext(pdfDoc));
+            assertEquals(0, issues.size(), "Text patterns are not this check's concern");
         }
     }
 

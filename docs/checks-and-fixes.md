@@ -49,7 +49,8 @@ Each check runs as its own pipeline step, in the order defined by
 | Badly Mapped Ligature | Detects fonts with broken ligature-to-Unicode mappings | Remaps ligatures | `BadlyMappedLigatureCheck` |
 | Badly Marked Content | Detects one marked-content block lumping lines of different font sizes | Splits into one same-role element per size run | `BadlyMarkedContentCheck` |
 | Orphaned Content | Detects content references whose page no longer exists | Removes the references | `OrphanedContentCheck` |
-| Mistagged Artifact | Detects decorative or noisy content that should be artifacts | Converts to artifacts | `MistaggedArtifactCheck` |
+| Tagged Decoration | Detects space-only spacers and small images or paths with no text | Converts to artifacts | `TaggedDecorationCheck` |
+| Boilerplate Text (*optional*) | Detects text matching boilerplate patterns (page numbers, capture timestamps, URL footers) | Marks it `!ARTIFACT` for the next run | `BoilerplateTextCheck` |
 | Misartifacted Text (*optional*) | Detects digit-only text artifacted by an earlier run | Restores as `Reference`/`Lbl` | `MisartifactedTextCheck` |
 | Inconsistent Parent Tree (*optional*) | Detects a ParentTree that disagrees with the structure tree | Rebuilds the ParentTree | `InconsistentParentTreeCheck` |
 

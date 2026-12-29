@@ -31,7 +31,7 @@ public final class ProcessingDefaults {
                 PdfUaConformanceCheck::new,
                 // Structure tree checks
                 OrphanedContentCheck::new,
-                MistaggedArtifactCheck::new,
+                TaggedDecorationCheck::new,
                 FigureWithTextCheck::new,
                 MissingAltTextCheck::new,
                 UnscopedTableHeaderCheck::new,
@@ -55,6 +55,7 @@ public final class ProcessingDefaults {
         return List.of(
                 ClearRoleMapCheck::new,
                 () -> new ReplaceRoleMapCheck(Map.of()),
+                BoilerplateTextCheck::new,
                 HeadingSizedTextCheck::new,
                 InconsistentParentTreeCheck::new,
                 InlineDestinationsCheck::new,

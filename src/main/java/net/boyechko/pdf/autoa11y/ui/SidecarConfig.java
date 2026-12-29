@@ -27,7 +27,7 @@ import org.yaml.snakeyaml.Yaml;
  *
  * <p>The sidecar has two structural keys, {@code checks:} and {@code skip-checks:}, plus optional
  * per-check configuration keys whose names match check class names (e.g. {@code
- * MistaggedArtifactCheck:} or {@code ReplaceRoleMapCheck:}).
+ * BoilerplateTextCheck:} or {@code ReplaceRoleMapCheck:}).
  */
 public final class SidecarConfig {
     private static final String SIDECAR_EXTENSION = ".autoa11y.yaml";
@@ -100,7 +100,7 @@ public final class SidecarConfig {
         sb.append("#  - StructTreeOrderCheck\n\n");
 
         sb.append("# Per-check configuration. Each top-level key matches a check class name.\n");
-        sb.append("#MistaggedArtifactCheck:\n");
+        sb.append("#BoilerplateTextCheck:\n");
         sb.append("#  pattern-name: 'regex'\n\n");
 
         sb.append("#ReplaceRoleMapCheck:\n");

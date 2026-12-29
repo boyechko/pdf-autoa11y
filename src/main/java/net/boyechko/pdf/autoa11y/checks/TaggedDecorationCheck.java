@@ -9,17 +9,12 @@ import com.itextpdf.kernel.pdf.tagging.IStructureNode;
 import com.itextpdf.kernel.pdf.tagging.PdfMcr;
 import com.itextpdf.kernel.pdf.tagging.PdfObjRef;
 import com.itextpdf.kernel.pdf.tagging.PdfStructElem;
-import java.io.IOException;
-import java.io.InputStream;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Pattern;
 import net.boyechko.pdf.autoa11y.document.Content;
-import net.boyechko.pdf.autoa11y.document.Format;
 import net.boyechko.pdf.autoa11y.document.StructTree;
 import net.boyechko.pdf.autoa11y.fixes.MistaggedArtifactFix;
 import net.boyechko.pdf.autoa11y.issue.Issue;
@@ -29,22 +24,22 @@ import net.boyechko.pdf.autoa11y.issue.IssueSev;
 import net.boyechko.pdf.autoa11y.issue.IssueType;
 import net.boyechko.pdf.autoa11y.validation.StructTreeCheck;
 import net.boyechko.pdf.autoa11y.validation.Visit;
-import org.yaml.snakeyaml.Yaml;
 
-/** Visitor that detects tagged content that should be artifacts. */
-public class MistaggedArtifactCheck extends StructTreeCheck {
+/**
+ * Detects tagged decoration: space-only leaf elements (typographic spacers) and small images or
+ * paths with no text. Unlike text patterns, these are judged by what the content is, not what it
+ * says, so they are artifacted directly.
+ */
+public class TaggedDecorationCheck extends StructTreeCheck {
     @Override
     public String name() {
-        return "Mistagged Artifact Check";
+        return "Tagged Decoration Check";
     }
 
     @Override
     public String description() {
-        return "Decorative or noisy content should be artifacted";
+        return "Decorative spacers and graphics should be artifacted";
     }
-
-    /** Classpath resource containing built-in text artifact patterns. */
-    static final String DEFAULT_PATTERNS_RESOURCE = "/artifact_patterns.yaml";
 
     // Images above both thresholds are meaningful content images, not decorative
     static final float MEANINGFUL_MIN_WIDTH = 144f; // 2 inches
@@ -54,22 +49,6 @@ public class MistaggedArtifactCheck extends StructTreeCheck {
             Set.of("P", "Link", "Span", "Figure", "Lbl", "LBody");
 
     private final IssueList issues = new IssueList();
-    private final List<TextArtifactRule> textArtifactRules;
-
-    /** Loads built-in patterns from the classpath YAML resource. */
-    public MistaggedArtifactCheck() {
-        this(loadFromResource(DEFAULT_PATTERNS_RESOURCE));
-    }
-
-    /** Uses the given name-to-regex map as artifact patterns (replaces defaults). */
-    public MistaggedArtifactCheck(Map<String, String> patterns) {
-        this(rulesFromMap(patterns));
-    }
-
-    MistaggedArtifactCheck(List<TextArtifactRule> textArtifactRules) {
-        this.textArtifactRules =
-                textArtifactRules == null ? List.of() : List.copyOf(textArtifactRules);
-    }
 
     @Override
     public boolean enterElement(Visit visit) {
@@ -78,20 +57,6 @@ public class MistaggedArtifactCheck extends StructTreeCheck {
         }
 
         String textContent = getTextContent(visit);
-        if (matchesTextArtifactPattern(textContent)) {
-            IssueFix fix = new MistaggedArtifactFix(visit.node());
-            issues.add(
-                    new Issue(
-                            IssueType.MISTAGGED_ARTIFACT,
-                            IssueSev.WARNING,
-                            visit.locus(),
-                            "Tagged content should be artifact: \""
-                                    + Format.truncate(textContent)
-                                    + "\"",
-                            fix));
-            return false;
-        }
-
         if (isSpaceOnlyLeaf(visit, textContent)) {
             issues.add(
                     new Issue(
@@ -150,18 +115,6 @@ public class MistaggedArtifactCheck extends StructTreeCheck {
             }
         }
         return true;
-    }
-
-    private boolean matchesTextArtifactPattern(String textContent) {
-        if (textContent == null || textContent.isEmpty()) {
-            return false;
-        }
-        for (TextArtifactRule rule : textArtifactRules) {
-            if (rule.pattern().matcher(textContent).find()) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /** Detects individual decorative MCRs (images/paths without text, below size thresholds). */
@@ -235,46 +188,5 @@ public class MistaggedArtifactCheck extends StructTreeCheck {
             return "";
         }
         return visit.docCtx().pages().text(visit.node(), pageNumber);
-    }
-
-    @SuppressWarnings("unchecked")
-    private static List<TextArtifactRule> loadFromResource(String resourcePath) {
-        try (InputStream in = MistaggedArtifactCheck.class.getResourceAsStream(resourcePath)) {
-            if (in == null) {
-                throw new IllegalArgumentException("Resource not found: " + resourcePath);
-            }
-            Map<String, String> data = new Yaml().load(in);
-            if (data == null) {
-                return List.of();
-            }
-            return rulesFromMap(data);
-        } catch (IOException e) {
-            throw new IllegalArgumentException(
-                    "Failed to load artifact patterns from " + resourcePath + ": " + e.getMessage(),
-                    e);
-        }
-    }
-
-    private static List<TextArtifactRule> rulesFromMap(Map<String, String> patterns) {
-        List<TextArtifactRule> rules = new ArrayList<>();
-        for (Map.Entry<String, String> entry : patterns.entrySet()) {
-            rules.add(textRule(entry.getKey(), entry.getValue()));
-        }
-        return rules;
-    }
-
-    static TextArtifactRule textRule(String name, String regex) {
-        return new TextArtifactRule(name, Pattern.compile(regex, Pattern.CASE_INSENSITIVE));
-    }
-
-    record TextArtifactRule(String name, Pattern pattern) {
-        TextArtifactRule {
-            if (name == null || name.isBlank()) {
-                throw new IllegalArgumentException("name must not be blank");
-            }
-            if (pattern == null) {
-                throw new IllegalArgumentException("pattern must not be null");
-            }
-        }
     }
 }

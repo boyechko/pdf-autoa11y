@@ -78,7 +78,7 @@ class SidecarConfigTest {
         Path pdf = tempDir.resolve("none.pdf");
         Files.createFile(pdf);
         Path config = tempDir.resolve("none.autoa11y.yaml");
-        Files.writeString(config, "MistaggedArtifactCheck:\n  page-number: '^Page \\d+$'\n");
+        Files.writeString(config, "BoilerplateTextCheck:\n  page-number: '^Page \\d+$'\n");
 
         SidecarConfig sidecar = SidecarConfig.forPdf(pdf);
 
@@ -116,10 +116,10 @@ class SidecarConfigTest {
                 config,
                 """
                 checks:
-                  - MistaggedArtifactCheck
+                  - BoilerplateTextCheck
                   - ReplaceRoleMapCheck
 
-                MistaggedArtifactCheck:
+                BoilerplateTextCheck:
                   page-number: '^Page \\d+$'
 
                 ReplaceRoleMapCheck:
@@ -130,7 +130,7 @@ class SidecarConfigTest {
 
         Map<String, Map<String, String>> configs = sidecar.checkConfigs();
         assertEquals(2, configs.size());
-        assertEquals(Map.of("page-number", "^Page \\d+$"), configs.get("MistaggedArtifactCheck"));
+        assertEquals(Map.of("page-number", "^Page \\d+$"), configs.get("BoilerplateTextCheck"));
         assertEquals(Map.of("CustomHeading", "H1"), configs.get("ReplaceRoleMapCheck"));
     }
 
@@ -167,12 +167,12 @@ class SidecarConfigTest {
         Path pdf = tempDir.resolve("emptycfg.pdf");
         Files.createFile(pdf);
         Path config = tempDir.resolve("emptycfg.autoa11y.yaml");
-        Files.writeString(config, "MistaggedArtifactCheck:\n");
+        Files.writeString(config, "BoilerplateTextCheck:\n");
 
         SidecarConfig sidecar = SidecarConfig.forPdf(pdf);
 
-        assertTrue(sidecar.checkConfigs().containsKey("MistaggedArtifactCheck"));
-        assertTrue(sidecar.checkConfigs().get("MistaggedArtifactCheck").isEmpty());
+        assertTrue(sidecar.checkConfigs().containsKey("BoilerplateTextCheck"));
+        assertTrue(sidecar.checkConfigs().get("BoilerplateTextCheck").isEmpty());
     }
 
     @Test
@@ -302,21 +302,21 @@ class SidecarConfigTest {
     }
 
     @Test
-    void loadsArtifactPatternsViaMistaggedArtifactCheckSideKey() throws IOException {
+    void loadsArtifactPatternsViaBoilerplateTextCheckSideKey() throws IOException {
         Path pdf = tempDir.resolve("patterns.pdf");
         Files.createFile(pdf);
         Path config = tempDir.resolve("patterns.autoa11y.yaml");
         Files.writeString(
                 config,
                 """
-                MistaggedArtifactCheck:
+                BoilerplateTextCheck:
                   page-number: '^\\s*(Page\\s+)?\\d+\\s*$'
                   chapter-header: 'Chapter \\d+'
                 """);
 
         SidecarConfig sidecar = SidecarConfig.forPdf(pdf);
 
-        Map<String, String> patterns = sidecar.checkConfigs().get("MistaggedArtifactCheck");
+        Map<String, String> patterns = sidecar.checkConfigs().get("BoilerplateTextCheck");
         assertNotNull(patterns);
         assertEquals(2, patterns.size());
         assertEquals("^\\s*(Page\\s+)?\\d+\\s*$", patterns.get("page-number"));
