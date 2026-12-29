@@ -42,6 +42,18 @@ class AltTextEditorTest {
     }
 
     @Test
+    void dumpOmitsTrailingNulThatAcrobatAppendsToAlt() throws Exception {
+        try (PdfDocument doc = newTaggedDocument()) {
+            PdfStructElem figure = addKid(doc, documentElem(doc), PdfName.Figure, doc.getPage(1));
+            figure.setAlt(new PdfString("UW Medicine logo\u0000"));
+
+            String dump = AltTextEditor.dumpToString(doc);
+
+            assertTrue(dump.contains("  alt: \"UW Medicine logo\"\n"), dump);
+        }
+    }
+
+    @Test
     void applySetsUnicodeAltOnListedFigure() throws Exception {
         try (PdfDocument doc = newTaggedDocument()) {
             PdfStructElem figure = addKid(doc, documentElem(doc), PdfName.Figure, doc.getPage(1));

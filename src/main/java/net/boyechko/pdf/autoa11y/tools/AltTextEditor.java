@@ -50,7 +50,7 @@ public final class AltTextEditor {
                     .append(":  # p. ")
                     .append(tag.page())
                     .append("\n  alt: ")
-                    .append(quoted(alt != null ? alt.toUnicodeString() : ""))
+                    .append(quoted(alt != null ? withoutTrailingNul(alt.toUnicodeString()) : ""))
                     .append('\n');
         }
         return sb.toString();
@@ -71,6 +71,11 @@ public final class AltTextEditor {
                 collectFigures(elem, out);
             }
         }
+    }
+
+    /** Drops the C-style terminator Acrobat appends to alt text it writes. */
+    private static String withoutTrailingNul(String text) {
+        return text.endsWith("\u0000") ? text.substring(0, text.length() - 1) : text;
     }
 
     /** Renders text as a YAML double-quoted scalar, escaping only what that style requires. */
