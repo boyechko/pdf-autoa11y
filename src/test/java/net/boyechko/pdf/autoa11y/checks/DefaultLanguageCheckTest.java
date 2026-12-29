@@ -15,14 +15,14 @@ import net.boyechko.pdf.autoa11y.issue.IssueSev;
 import net.boyechko.pdf.autoa11y.issue.IssueType;
 import org.junit.jupiter.api.Test;
 
-class LanguageSetCheckTest extends PdfTestBase {
+class DefaultLanguageCheckTest extends PdfTestBase {
 
     @Test
     void warnsWithoutFixWhenDocumentLanguageNotSet() throws Exception {
         try (PdfDocument doc = new PdfDocument(new PdfWriter(testOutputStream()))) {
             doc.addNewPage();
 
-            IssueList issues = new LanguageSetCheck().findIssues(new DocContext(doc));
+            IssueList issues = new DefaultLanguageCheck().findIssues(new DocContext(doc));
 
             assertEquals(1, issues.size());
             Issue issue = issues.get(0);
@@ -38,7 +38,7 @@ class LanguageSetCheckTest extends PdfTestBase {
             doc.addNewPage();
             doc.getCatalog().setLang(new PdfString("FR-ca"));
 
-            IssueList issues = new LanguageSetCheck().findIssues(new DocContext(doc));
+            IssueList issues = new DefaultLanguageCheck().findIssues(new DocContext(doc));
 
             assertEquals(1, issues.size());
             Issue issue = issues.get(0);

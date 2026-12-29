@@ -25,7 +25,7 @@ public final class ProcessingDefaults {
                 UnmarkedLinkCheck::new,
                 UnexpectedWidgetCheck::new,
                 BadlyMappedLigatureCheck::new,
-                LanguageSetCheck::new,
+                DefaultLanguageCheck::new,
                 TabOrderCheck::new,
                 TaggedPdfCheck::new,
                 PdfUaConformanceCheck::new,

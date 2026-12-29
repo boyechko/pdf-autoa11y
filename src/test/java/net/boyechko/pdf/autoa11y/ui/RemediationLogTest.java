@@ -32,7 +32,7 @@ class RemediationLogTest {
                 appendAndRead(
                         List.of(
                                 new CheckOutcome("FigureWithTextCheck", List.of(resolvedIssue())),
-                                new CheckOutcome("LanguageSetCheck", List.of())));
+                                new CheckOutcome("DefaultLanguageCheck", List.of())));
         assertEquals(1, lines.size());
         Map<String, Object> run = parse(lines.getFirst());
         assertEquals("run", run.get("type"));

@@ -16,11 +16,11 @@ import net.boyechko.pdf.autoa11y.validation.DocumentCheck;
  * naming it so it can be confirmed. Never sets the language itself, since only a reader of the
  * document can tell which language it is in.
  */
-public class LanguageSetCheck extends DocumentCheck {
+public class DefaultLanguageCheck extends DocumentCheck {
 
     @Override
     public String name() {
-        return "Language Set Check";
+        return "Default Language Check";
     }
 
     @Override

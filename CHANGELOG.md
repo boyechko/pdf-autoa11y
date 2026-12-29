@@ -89,9 +89,10 @@ Versioning](https://semver.org/).
   any headings or prose mistagged into them in reading order.
 
 ### Changed
-- `LanguageSetCheck` no longer sets a missing document default language to
-  `en-US`; it warns that the language is missing, or names it so it can
-  be confirmed.
+- `LanguageSetCheck` is renamed `DefaultLanguageCheck`, and it no longer
+  sets a missing document default language to `en-US`; it warns that the
+  language is missing, or names it so it can be confirmed. Update any
+  `checks:`/`skip-checks:` lists or flags that name the old check.
 - `PdfUaConformanceCheck` now only warns about an unverified PDF/UA
   conformance claim; it no longer strips the claim from the metadata.
 - `!SPLIT_LINES` takes an optional chain naming the structure each line

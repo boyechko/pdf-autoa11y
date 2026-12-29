@@ -102,7 +102,7 @@ sed -i '' '/#8018$/s/$/ "__!ARTIFACT"/; /#8019$/s/$/ "__!ARTIFACT"/' tree.txt
 
 ```
 net.boyechko.pdf.autoa11y/
-├── checks/          # Check implementations (LanguageSetCheck, MistaggedArtifactCheck, etc.)
+├── checks/          # Check implementations (DefaultLanguageCheck, MistaggedArtifactCheck, etc.)
 ├── core/            # ProcessingService orchestration, ProcessingListener, ProcessingDefaults
 ├── document/        # Utilities for extracting data from PDF (Content, DocContext, PdfCustodian, StructTree, etc.)
 ├── fixes/           # Isue fixes (NeedlessNestingFix, BadlyMappedLigatureFix, etc.)

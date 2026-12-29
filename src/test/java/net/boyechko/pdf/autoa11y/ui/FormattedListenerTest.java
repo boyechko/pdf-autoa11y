@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.util.List;
-import net.boyechko.pdf.autoa11y.checks.LanguageSetCheck;
+import net.boyechko.pdf.autoa11y.checks.DefaultLanguageCheck;
 import net.boyechko.pdf.autoa11y.checks.NeedlessNestingCheck;
 import net.boyechko.pdf.autoa11y.checks.SchemaValidationCheck;
 import net.boyechko.pdf.autoa11y.document.Locus;
@@ -40,7 +40,7 @@ public class FormattedListenerTest {
     private void replayProcessingTranscript(FormattedListener reporter) {
         IssueList summaryIssues = new IssueList();
 
-        reporter.onCheckStart(new LanguageSetCheck());
+        reporter.onCheckStart(new DefaultLanguageCheck());
         reporter.onDetectedSectionStart();
         Issue missingLanguage =
                 issue(

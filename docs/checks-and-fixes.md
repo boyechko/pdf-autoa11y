@@ -36,7 +36,7 @@ Each check runs as its own pipeline step, in the order defined by
 
 | Check | Description | Fix | Name |
 |---|---|---|---|
-| Language Set | Reports the document default language, or that it is missing | None (warning) | `LanguageSetCheck` |
+| Default Language | Reports the document default language, or that it is missing | None (warning) | `DefaultLanguageCheck` |
 | Language Change | Reports elements whose `/Lang` names a different language than the document default language, ignoring region (`zh` matches `zh-CN`) | None (warning) | `LanguageChangeCheck` |
 | Tagged Pdf | Verifies the PDF is marked as tagged | Marks as tagged | `TaggedPdfCheck` |
 | PDF/UA Conformance | Detects unverified PDF/UA conformance claims in XMP metadata | None (warning) | `PdfUaConformanceCheck` |

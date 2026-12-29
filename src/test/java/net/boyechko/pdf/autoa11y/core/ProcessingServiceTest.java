@@ -174,13 +174,13 @@ public class ProcessingServiceTest extends PdfTestBase {
             pdfDoc.setTagged();
             layoutDoc.add(new Paragraph("Skip check test").setFontSize(16));
         }
-        // Without skipping, LanguageSetCheck would normally run and potentially
+        // Without skipping, DefaultLanguageCheck would normally run and potentially
         // find an issue. Skipping it should prevent that issue from appearing.
         ProcessingService service =
                 new ProcessingService.ProcessingServiceBuilder()
                         .withPdfCustodian(new PdfCustodian(testPdf, null))
                         .withListener(new NoOpProcessingListener())
-                        .skipChecks(java.util.Set.of("LanguageSetCheck"))
+                        .skipChecks(java.util.Set.of("DefaultLanguageCheck"))
                         .build();
         IssueList issues = service.analyze();
         assertTrue(
@@ -194,8 +194,9 @@ public class ProcessingServiceTest extends PdfTestBase {
                 new ProcessingService.ProcessingServiceBuilder()
                         .withPdfCustodian(new PdfCustodian(createFigureWithTextPdf(), null))
                         .withListener(new NoOpProcessingListener())
-                        .withChecks(List.of("LanguageSetCheck", "TabOrderCheck"))
-                        .skipChecks(java.util.Set.of("LanguageSetCheck", "StructTreeOrderCheck"))
+                        .withChecks(List.of("DefaultLanguageCheck", "TabOrderCheck"))
+                        .skipChecks(
+                                java.util.Set.of("DefaultLanguageCheck", "StructTreeOrderCheck"))
                         .build();
 
         ProcessingResult result = service.remediate();
@@ -211,16 +212,16 @@ public class ProcessingServiceTest extends PdfTestBase {
                 new ProcessingService.ProcessingServiceBuilder()
                         .withPdfCustodian(new PdfCustodian(createFigureWithTextPdf(), null))
                         .withListener(new NoOpProcessingListener())
-                        .withChecks(List.of("LanguageSetCheck"))
+                        .withChecks(List.of("DefaultLanguageCheck"))
                         .includeChecks(
                                 java.util.Set.of(
-                                        "TaggedPdfCheck", "TabOrderCheck", "LanguageSetCheck"))
+                                        "TaggedPdfCheck", "TabOrderCheck", "DefaultLanguageCheck"))
                         .build();
 
         ProcessingResult result = service.remediate();
 
         assertEquals(
-                List.of("LanguageSetCheck", "TabOrderCheck", "TaggedPdfCheck"),
+                List.of("DefaultLanguageCheck", "TabOrderCheck", "TaggedPdfCheck"),
                 result.checkOutcomes().stream().map(CheckOutcome::check).toList());
     }
 
@@ -230,7 +231,7 @@ public class ProcessingServiceTest extends PdfTestBase {
                 new ProcessingService.ProcessingServiceBuilder()
                         .withPdfCustodian(new PdfCustodian(createFigureWithTextPdf(), null))
                         .withListener(new NoOpProcessingListener())
-                        .withChecks(List.of("LanguageSetCheck"))
+                        .withChecks(List.of("DefaultLanguageCheck"))
                         .onlyChecks(java.util.Set.of("TabOrderCheck"))
                         .build();
 

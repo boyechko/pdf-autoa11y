@@ -56,7 +56,7 @@ This example is expanded for readability:
         }
       ]
     },
-    {"check": "LanguageSetCheck", "issues": []}
+    {"check": "DefaultLanguageCheck", "issues": []}
   ]
 }
 ```
