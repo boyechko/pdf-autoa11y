@@ -134,13 +134,13 @@ public final class ContentStream {
             boolean paintsOutsideText) {}
 
     /**
-     * One marked-content block's split plan: its stream, tag, line-split offsets, the subset of
-     * those offsets where the effective (matrix-scaled) font size changes from the previous line,
-     * whether its BDC opened inside a text object (and where that text object ends), and the
-     * block's geometry.
+     * One marked-content block's split plan: its page, tag, line-split offsets, the subset of those
+     * offsets where the effective (matrix-scaled) font size changes from the previous line, whether
+     * its BDC opened inside a text object (and where that text object ends), and the block's
+     * geometry.
      */
     public record SplitPlan(
-            PdfStream stream,
+            PdfPage page,
             PdfName tag,
             List<Integer> splitOffsets,
             List<Integer> sizeChangeOffsets,
@@ -186,14 +186,15 @@ public final class ContentStream {
         }
     }
 
-    /** Locates the MCID's BDC...EMC block on the page and plans the line splits. */
+    /**
+     * Locates the MCID's BDC...EMC block on the page and plans the line splits. Offsets index the
+     * page's content streams joined into one (see {@link PdfPage#getContentBytes()}), since a
+     * producer may cut its content mid-operation.
+     */
     public static SplitPlan planLineSplit(PdfPage page, int targetMcid) throws IOException {
-        for (int i = 0; i < page.getContentStreamCount(); i++) {
-            PdfStream stream = page.getContentStream(i);
-            SplitPlan plan = planSplitInStream(stream, page, targetMcid);
-            if (plan != null) {
-                return plan;
-            }
+        SplitPlan plan = planSplitInContent(page, targetMcid);
+        if (plan != null) {
+            return plan;
         }
         throw new IllegalStateException(
                 "Marked-content block for MCID "
@@ -202,9 +203,8 @@ public final class ContentStream {
                         + page.getDocument().getPageNumber(page));
     }
 
-    private static SplitPlan planSplitInStream(PdfStream stream, PdfPage page, int targetMcid)
-            throws IOException {
-        byte[] contentBytes = stream.getBytes();
+    private static SplitPlan planSplitInContent(PdfPage page, int targetMcid) throws IOException {
+        byte[] contentBytes = page.getContentBytes();
         if (contentBytes == null || contentBytes.length == 0) {
             return null;
         }
@@ -233,7 +233,7 @@ public final class ContentStream {
                     PdfName tag = tagOfBdc(operands);
                     int bdcEnd = (int) tokenizer.getPosition();
                     return scanBlock(
-                            stream,
+                            page,
                             tag,
                             contentBytes,
                             tokenizer,
@@ -261,7 +261,7 @@ public final class ContentStream {
      * geometry needed to splice without interleaving BT/ET and BDC/EMC pairs.
      */
     private static SplitPlan scanBlock(
-            PdfStream stream,
+            PdfPage page,
             PdfName tag,
             byte[] contentBytes,
             PdfTokenizer tokenizer,
@@ -342,7 +342,7 @@ public final class ContentStream {
                                 irregular,
                                 paintsOutsideText);
                 return new SplitPlan(
-                        stream,
+                        page,
                         tag,
                         splits,
                         sizeChangeOffsets(splits, lineSizes),
@@ -689,12 +689,15 @@ public final class ContentStream {
         return wrapped;
     }
 
-    /** Applies the byte edits to the stream, lowest offset first. */
-    public static void applyEdits(PdfStream stream, List<Edit> edits) {
+    /**
+     * Applies the byte edits to the page's joined content, lowest offset first. A page whose
+     * content spans several streams is rewritten as one, as the edits may straddle their seams.
+     */
+    public static void applyEdits(PdfPage page, List<Edit> edits) {
         List<Edit> ordered = new ArrayList<>(edits);
         ordered.sort(Comparator.comparingInt(Edit::offset)); // stable: same-offset edits keep order
 
-        byte[] contentBytes = stream.getBytes();
+        byte[] contentBytes = page.getContentBytes();
         ByteArrayOutputStream rewritten = new ByteArrayOutputStream(contentBytes.length + 256);
         int lastCopied = 0;
         for (Edit edit : ordered) {
@@ -703,6 +706,11 @@ public final class ContentStream {
             lastCopied = edit.offset() + edit.deleteLen();
         }
         rewritten.write(contentBytes, lastCopied, contentBytes.length - lastCopied);
-        stream.setData(rewritten.toByteArray());
+        if (page.getContentStreamCount() == 1) {
+            page.getContentStream(0).setData(rewritten.toByteArray());
+        } else {
+            PdfStream merged = new PdfStream(rewritten.toByteArray());
+            page.getPdfObject().put(PdfName.Contents, merged.makeIndirect(page.getDocument()));
+        }
     }
 }

@@ -81,7 +81,7 @@ public final class SplitMarkedContentFix implements IssueFix {
         List<Edit> edits =
                 ContentStream.blockEditsFor(
                         plan, splices, SegmentMcids.oneBlockPerSegment(plan, newMcids::get));
-        ContentStream.applyEdits(plan.stream(), edits);
+        ContentStream.applyEdits(plan.page(), edits);
 
         logger.debug(
                 "Split MCID {} on page {} into {} runs (new MCIDs {})",

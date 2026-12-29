@@ -104,7 +104,7 @@ public final class SplitIntoSublistFix implements IssueFix {
                         plan,
                         List.of(plan.splitOffsets().get(leadingLines - 1)),
                         SegmentMcids.oneBlockPerSegment(plan, index -> tailMcr.getMcid()));
-        ContentStream.applyEdits(plan.stream(), edits);
+        ContentStream.applyEdits(plan.page(), edits);
 
         new SplitIntoListItemsFix(tail, itemSpec).apply(ctx);
 

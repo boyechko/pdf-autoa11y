@@ -3,7 +3,6 @@
 package net.boyechko.pdf.autoa11y.fixes;
 
 import com.itextpdf.kernel.pdf.PdfPage;
-import com.itextpdf.kernel.pdf.PdfStream;
 import com.itextpdf.kernel.pdf.tagging.PdfMcr;
 import com.itextpdf.kernel.pdf.tagging.PdfStructElem;
 import java.io.IOException;
@@ -267,7 +266,7 @@ final class LineSplitter {
     private List<PdfStructElem> buildItems(
             PdfStructElem firstBody, List<KidPlan> plans, List<Integer> sizes, String pages) {
         List<Integer> newMcids = new ArrayList<>();
-        Map<PdfStream, List<Edit>> editsByStream = new LinkedHashMap<>();
+        Map<PdfPage, List<Edit>> editsByPage = new LinkedHashMap<>();
 
         PdfStructElem itemBody = firstBody; // item 1 keeps the first kid
         List<PdfStructElem> items = new ArrayList<>(List.of(firstBody));
@@ -308,13 +307,13 @@ final class LineSplitter {
                                 mcrPlan.plan(),
                                 splices,
                                 segment -> mintMcid(bodyPerSegment.get(segment), page, newMcids));
-                editsByStream
-                        .computeIfAbsent(mcrPlan.plan().stream(), s -> new ArrayList<>())
+                editsByPage
+                        .computeIfAbsent(mcrPlan.plan().page(), p -> new ArrayList<>())
                         .addAll(edits);
             }
         }
 
-        for (Map.Entry<PdfStream, List<Edit>> entry : editsByStream.entrySet()) {
+        for (Map.Entry<PdfPage, List<Edit>> entry : editsByPage.entrySet()) {
             ContentStream.applyEdits(entry.getKey(), entry.getValue());
         }
         logger.debug(

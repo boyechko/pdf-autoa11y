@@ -138,6 +138,9 @@ Versioning](https://semver.org/).
   abbreviations; see `docs/remediation-log.md`.
 
 ### Fixed
+- `BadlyMarkedContentCheck` and the line splits now work on pages whose
+  content PDFMaker cut into several streams mid-operation. These pages used
+  to be skipped. A split on such a page merges its streams into one.
 - `!SPLIT_LINES` and the other line splits no longer refuse content that
   Word's PDFMaker wrapped in an extra, unnumbered marked-content block
   before Acrobat tagged it; the empty wrapper is dropped as part of the

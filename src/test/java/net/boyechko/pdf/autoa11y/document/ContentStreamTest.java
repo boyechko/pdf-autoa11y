@@ -4,6 +4,7 @@ package net.boyechko.pdf.autoa11y.document;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.itextpdf.kernel.pdf.PdfArray;
 import com.itextpdf.kernel.pdf.PdfDocument;
 import com.itextpdf.kernel.pdf.PdfName;
 import com.itextpdf.kernel.pdf.PdfPage;
@@ -167,9 +168,9 @@ class ContentStreamTest {
             List<ContentStream.Edit> edits =
                     ContentStream.blockEditsFor(
                             plan, plan.splitOffsets(), segment -> 100 + segment);
-            ContentStream.applyEdits(plan.stream(), edits);
+            ContentStream.applyEdits(plan.page(), edits);
 
-            String result = new String(plan.stream().getBytes(), StandardCharsets.ISO_8859_1);
+            String result = new String(page.getContentBytes(), StandardCharsets.ISO_8859_1);
             assertFalse(result.contains("<<>>"), result);
             assertTrue(result.contains("/MCID 101") && result.contains("/MCID 102"), result);
             assertEquals(count(result, "BDC"), count(result, "EMC"), result);
@@ -205,11 +206,57 @@ class ContentStreamTest {
         }
     }
 
-    private static PdfPage pageWithContent(PdfDocument doc, String content) {
+    /**
+     * The block preceded by an artifact, cut into content streams the way PDFMaker cuts them: at
+     * fixed sizes, mid-dictionary and mid-block, so no stream parses on its own.
+     */
+    private static final String[] BLOCK_ACROSS_STREAMS = {
+        "/Artifact <</Type",
+        " /Layout >>BDC\nEMC\n"
+                + INERT_NESTED_BLOCK.substring(0, INERT_NESTED_BLOCK.indexOf("0 -8.5 TD")),
+        INERT_NESTED_BLOCK.substring(INERT_NESTED_BLOCK.indexOf("0 -8.5 TD"))
+    };
+
+    @Test
+    void findsBlockInContentSplitAcrossStreams() throws Exception {
+        try (PdfDocument doc = new PdfDocument(new PdfWriter(new ByteArrayOutputStream()))) {
+            PdfPage page = pageWithContent(doc, BLOCK_ACROSS_STREAMS);
+
+            SplitPlan plan = ContentStream.planLineSplit(page, 52);
+
+            assertEquals(2, plan.splitOffsets().size(), "three lines yield two line boundaries");
+        }
+    }
+
+    @Test
+    void splittingContentAcrossStreamsMergesThem() throws Exception {
+        try (PdfDocument doc = new PdfDocument(new PdfWriter(new ByteArrayOutputStream()))) {
+            PdfPage page = pageWithContent(doc, BLOCK_ACROSS_STREAMS);
+            SplitPlan plan = ContentStream.planLineSplit(page, 52);
+
+            List<ContentStream.Edit> edits =
+                    ContentStream.blockEditsFor(
+                            plan, plan.splitOffsets(), segment -> 100 + segment);
+            ContentStream.applyEdits(plan.page(), edits);
+
+            assertEquals(1, page.getContentStreamCount());
+            for (int mcid : List.of(52, 101, 102)) {
+                assertTrue(
+                        ContentStream.planLineSplit(page, mcid).splitOffsets().isEmpty(),
+                        "MCID " + mcid + " now holds one line");
+            }
+        }
+    }
+
+    private static PdfPage pageWithContent(PdfDocument doc, String... streamContents) {
         PdfPage page = doc.addNewPage();
-        PdfStream stream = new PdfStream(content.getBytes(StandardCharsets.ISO_8859_1));
-        stream.makeIndirect(doc);
-        page.getPdfObject().put(PdfName.Contents, stream);
+        PdfArray streams = new PdfArray();
+        for (String content : streamContents) {
+            PdfStream stream = new PdfStream(content.getBytes(StandardCharsets.ISO_8859_1));
+            streams.add(stream.makeIndirect(doc));
+        }
+        page.getPdfObject()
+                .put(PdfName.Contents, streams.size() == 1 ? streams.get(0, false) : streams);
         return page;
     }
 
