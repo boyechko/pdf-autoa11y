@@ -6,13 +6,19 @@
 //   tools/run ExtractPages <in.pdf> <out.pdf> <firstPage> <lastPage>
 //
 // copyPagesTo carries the structure subtree for the copied pages when the
-// destination is marked tagged, so the extract keeps the roles, scribbles and
-// marked content the checks read. Link annotations survive; AcroForm fields do
-// not, which no fixture has needed so far.
+// destination is marked tagged. Keep plain titles and pending instructions,
+// but drop workflow notes: object numbers change in the copy. Link annotations
+// survive; AcroForm fields do not, which no fixture has needed so far.
 
+import com.itextpdf.io.font.PdfEncodings;
 import com.itextpdf.kernel.pdf.PdfDocument;
+import com.itextpdf.kernel.pdf.PdfName;
 import com.itextpdf.kernel.pdf.PdfReader;
+import com.itextpdf.kernel.pdf.PdfString;
 import com.itextpdf.kernel.pdf.PdfWriter;
+import com.itextpdf.kernel.pdf.tagging.IStructureNode;
+import com.itextpdf.kernel.pdf.tagging.PdfStructElem;
+import java.util.ArrayList;
 
 public class ExtractPages {
     public static void main(String[] args) throws Exception {
@@ -38,7 +44,41 @@ public class ExtractPages {
             }
             dst.setTagged();
             src.copyPagesTo(first, last, dst);
+            stripScribbles(dst.getStructTreeRoot(), false);
         }
         System.out.println("extracted pages " + first + "-" + last + " into " + args[1]);
+    }
+
+    // Mirror DocValue.Scribble's segment syntax. Standalone tools cannot
+    // depend on application classes. REORDER N belongs to the parent's
+    // !REORDER_KIDS instruction, so keep it only under that instruction.
+    private static void stripScribbles(IStructureNode parent, boolean reorderKids) {
+        for (IStructureNode kid : parent.getKids()) {
+            if (!(kid instanceof PdfStructElem elem)) continue;
+            var dict = elem.getPdfObject();
+            PdfString title = dict.getAsString(PdfName.T);
+            boolean reorder = false;
+            String raw = title == null ? "" : title.toUnicodeString();
+            if (raw.startsWith("__")) {
+                String prefix = raw.startsWith("__:") ? "__:" : "__";
+                var kept = new ArrayList<String>();
+                for (String segment : raw.substring(prefix.length()).split(" // ")) {
+                    if (segment.startsWith("!")
+                            || (reorderKids && segment.matches("REORDER\\s+\\d+"))) {
+                        kept.add(segment);
+                    }
+                }
+                reorder = kept.contains("!REORDER_KIDS");
+                if (kept.isEmpty()) {
+                    dict.remove(PdfName.T);
+                } else {
+                    String cleaned = prefix + String.join(" // ", kept);
+                    if (!cleaned.equals(raw)) {
+                        dict.put(PdfName.T, new PdfString(cleaned, PdfEncodings.UNICODE_BIG));
+                    }
+                }
+            }
+            stripScribbles(elem, reorder);
+        }
     }
 }

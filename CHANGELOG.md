@@ -89,6 +89,9 @@ Versioning](https://semver.org/).
   any headings or prose mistagged into them in reading order.
 
 ### Changed
+- Page extracts omit stale workflow scribbles from copied tags. Plain
+  titles, pending `!` instructions and the child positions needed by
+  `!REORDER_KIDS` survive extraction.
 - `MistaggedArtifactCheck` is split in two. `TaggedDecorationCheck` (still a
   default) artifacts space-only spacers and small graphics. The new optional
   `BoilerplateTextCheck` only marks text matching its patterns `!ARTIFACT` for
