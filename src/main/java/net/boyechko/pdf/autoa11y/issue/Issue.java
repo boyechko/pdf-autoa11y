@@ -15,6 +15,7 @@ public final class Issue {
 
     private IssueStatus status = IssueStatus.UNRESOLVED;
     private IssueMsg resolution;
+    private IssueMsg remainder;
 
     public Issue(IssueType type, IssueSev sev, String message) {
         this(type, sev, Locus.none(), message, null);
@@ -81,6 +82,11 @@ public final class Issue {
         return resolution;
     }
 
+    /** What a partial fix left wrong; null unless the fix said so. */
+    public IssueMsg remainder() {
+        return remainder;
+    }
+
     /** Records a successful (or superseded) fix outcome. */
     public void markResolved(IssueMsg resolution) {
         this.status = IssueStatus.RESOLVED;
@@ -89,6 +95,12 @@ public final class Issue {
 
     /** Records a fix that ran but left part of the issue for manual review. */
     public void markPartial(IssueMsg resolution) {
+        markPartial(resolution, null);
+    }
+
+    /** Records a partial fix along with what it left wrong, or null if it did not say. */
+    public void markPartial(IssueMsg resolution, IssueMsg remainder) {
+        this.remainder = remainder;
         this.status = IssueStatus.PARTIAL;
         this.resolution = Objects.requireNonNull(resolution, "resolution");
     }

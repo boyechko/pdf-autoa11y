@@ -14,11 +14,14 @@ public interface IssueFormatter {
         return msg.message() + format(msg.where());
     }
 
-    /** An issue's message and location, plus what a partial fix repaired or why a fix failed. */
+    /** An issue's message and location, plus how an incomplete or failed fix left it. */
     default String formatIssue(Issue issue) {
         String line = issue.message() + format(issue.where());
         return switch (issue.status()) {
-            case PARTIAL -> line + "; partly repaired: " + formatResolution(issue);
+            case PARTIAL ->
+                    issue.remainder() != null
+                            ? format(issue.remainder())
+                            : line + "; partly repaired: " + formatResolution(issue);
             case FAILED -> line + " failed: " + issue.resolution().message();
             default -> line;
         };

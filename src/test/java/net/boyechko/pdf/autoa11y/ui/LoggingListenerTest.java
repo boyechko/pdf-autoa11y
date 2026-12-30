@@ -49,6 +49,22 @@ class LoggingListenerTest {
     }
 
     @Test
+    void partialFixThatNamesItsRemainderReportsOnlyThat() {
+        Issue issue =
+                new Issue(IssueType.UNMARKED_LINK, IssueSev.ERROR, Locus.none(), "original issue");
+        issue.markPartial(
+                new IssueMsg("what was repaired", Locus.none()),
+                new IssueMsg("what remains", Locus.none()));
+
+        new LoggingListener().onWarning(issue);
+
+        String logged = appender.list.getFirst().getFormattedMessage();
+        assertTrue(logged.contains("what remains"), logged);
+        assertFalse(logged.contains("original issue"), logged);
+        assertFalse(logged.contains("what was repaired"), logged);
+    }
+
+    @Test
     void failedFixSaysWhyItFailed() {
         Issue issue =
                 new Issue(

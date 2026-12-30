@@ -11,7 +11,10 @@ import com.itextpdf.kernel.pdf.PdfPage;
 import com.itextpdf.kernel.pdf.PdfWriter;
 import com.itextpdf.kernel.pdf.action.PdfAction;
 import com.itextpdf.kernel.pdf.annot.PdfLinkAnnotation;
+import com.itextpdf.kernel.pdf.canvas.CanvasTag;
+import com.itextpdf.kernel.pdf.canvas.PdfCanvas;
 import com.itextpdf.kernel.pdf.tagging.IStructureNode;
+import com.itextpdf.kernel.pdf.tagging.PdfMcrNumber;
 import com.itextpdf.kernel.pdf.tagging.PdfObjRef;
 import com.itextpdf.kernel.pdf.tagging.PdfStructElem;
 import com.itextpdf.kernel.pdf.tagging.PdfStructTreeRoot;
@@ -260,6 +263,71 @@ class UnmarkedLinkFixTest extends PdfTestBase {
                             || documentElem.getKids().size() == 3; // part1, part2, link
 
             assertTrue(linkExists, "Link should exist somewhere in the structure tree");
+        }
+    }
+
+    @Test
+    void linkPlacedInParagraphIsFullyResolved() throws Exception {
+        assertFalse(fixLinkOverContentIn(PdfName.P).isPartial());
+    }
+
+    @Test
+    void linkPlacedInGroupingElementNeedsManualReview() throws Exception {
+        assertTrue(fixLinkOverContentIn(PdfName.Div).isPartial());
+    }
+
+    @Test
+    void linkPlacedInGroupingElementThatAllowsLinksIsFullyResolved() throws Exception {
+        assertFalse(fixLinkOverContentIn(PdfName.BlockQuote).isPartial());
+    }
+
+    @Test
+    void linkFallingBackToDocumentNeedsManualReview() throws Exception {
+        try (PdfDocument pdfDoc = new PdfDocument(new PdfWriter(testOutputStream()))) {
+            pdfDoc.setTagged();
+            PdfPage page = pdfDoc.addNewPage();
+            pdfDoc.getStructTreeRoot().addKid(new PdfStructElem(pdfDoc, PdfName.Document));
+            PdfLinkAnnotation linkAnnot =
+                    new PdfLinkAnnotation(new Rectangle(100, 100, 200, 20))
+                            .setAction(PdfAction.createURI("https://example.com"));
+            page.addAnnotation(-1, linkAnnot, false);
+
+            UnmarkedLinkFix fix = new UnmarkedLinkFix(linkAnnot.getPdfObject(), 1);
+            fix.apply(new DocContext(pdfDoc));
+
+            assertTrue(fix.isPartial());
+        }
+    }
+
+    /** Applies the fix to a link annotation over content held by an element of this role. */
+    private UnmarkedLinkFix fixLinkOverContentIn(PdfName role) throws Exception {
+        try (PdfDocument pdfDoc = new PdfDocument(new PdfWriter(testOutputStream()))) {
+            pdfDoc.setTagged();
+            PdfPage page = pdfDoc.addNewPage();
+            PdfStructElem documentElem = new PdfStructElem(pdfDoc, PdfName.Document);
+            pdfDoc.getStructTreeRoot().addKid(documentElem);
+            PdfStructElem parent = new PdfStructElem(pdfDoc, role, page);
+            documentElem.addKid(parent);
+
+            PdfMcrNumber mcr = new PdfMcrNumber(page, parent);
+            parent.addKid(mcr);
+            new PdfCanvas(page)
+                    .openTag(new CanvasTag(role, mcr.getMcid()))
+                    .rectangle(100, 103, 80, 12)
+                    .fill()
+                    .closeTag();
+
+            PdfLinkAnnotation linkAnnot =
+                    new PdfLinkAnnotation(new Rectangle(100, 103, 80, 12))
+                            .setAction(PdfAction.createURI("https://example.com"));
+            page.addAnnotation(-1, linkAnnot, false);
+
+            UnmarkedLinkFix fix = new UnmarkedLinkFix(linkAnnot.getPdfObject(), 1);
+            fix.apply(new DocContext(pdfDoc));
+
+            PdfStructElem lastKid = (PdfStructElem) parent.getKids().getLast();
+            assertEquals(PdfName.Link, lastKid.getRole(), "Link should be placed with its content");
+            return fix;
         }
     }
 }

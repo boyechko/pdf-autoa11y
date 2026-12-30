@@ -53,6 +53,14 @@ public interface IssueFix {
         return new IssueMsg(describe(ctx), Locus.none());
     }
 
+    /**
+     * What a partial fix leaves wrong, reported in place of the original issue; null to report the
+     * original issue along with what was repaired.
+     */
+    default IssueMsg describeRemainder(DocContext ctx) {
+        return null;
+    }
+
     /** Headline for report groups when several fixes of this kind are batched together. */
     default String groupLabel() {
         return getClass().getSimpleName();

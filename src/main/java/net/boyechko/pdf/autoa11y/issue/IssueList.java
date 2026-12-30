@@ -103,7 +103,7 @@ public class IssueList extends ArrayList<Issue> {
                 fx.apply(ctx);
                 appliedFixes.add(fx);
                 if (fx.isPartial()) {
-                    i.markPartial(fx.describeLocated(ctx));
+                    i.markPartial(fx.describeLocated(ctx), fx.describeRemainder(ctx));
                 } else {
                     i.markResolved(fx.describeLocated(ctx));
                 }

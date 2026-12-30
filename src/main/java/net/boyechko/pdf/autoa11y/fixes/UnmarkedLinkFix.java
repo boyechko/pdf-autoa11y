@@ -21,17 +21,25 @@ import net.boyechko.pdf.autoa11y.document.Geometry;
 import net.boyechko.pdf.autoa11y.document.Link;
 import net.boyechko.pdf.autoa11y.document.Locus;
 import net.boyechko.pdf.autoa11y.document.StructTree;
+import net.boyechko.pdf.autoa11y.document.Tag;
+import net.boyechko.pdf.autoa11y.document.TagSchema;
+import net.boyechko.pdf.autoa11y.document.TagType;
 import net.boyechko.pdf.autoa11y.issue.IssueFix;
 import net.boyechko.pdf.autoa11y.issue.IssueMsg;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Creates a Link tag for an annotation. */
+/**
+ * Creates a Link tag for an annotation, under the element whose content it overlaps best. A Link
+ * that ends up directly under a grouping element not meant to hold one is left for manual review.
+ */
 public class UnmarkedLinkFix implements IssueFix {
     private static final Logger logger = LoggerFactory.getLogger(UnmarkedLinkFix.class);
+    private static final TagSchema schema = TagSchema.loadDefault();
 
     private final PdfDictionary annotDict;
     private final int pageNum;
+    private boolean isMisplaced;
 
     public UnmarkedLinkFix(PdfDictionary annotDict, int pageNum) {
         this.annotDict = annotDict;
@@ -41,6 +49,11 @@ public class UnmarkedLinkFix implements IssueFix {
     @Override
     public List<PdfStructElem> touchedElements() {
         return List.of();
+    }
+
+    @Override
+    public boolean isPartial() {
+        return isMisplaced;
     }
 
     @Override
@@ -65,6 +78,7 @@ public class UnmarkedLinkFix implements IssueFix {
 
         PdfStructElem linkElem = new PdfStructElem(ctx.doc(), PdfName.Link, page);
         parentElem.addKid(linkElem);
+        isMisplaced = isUnsuitableGrouping(Tag.of(parentElem).role());
 
         int structParentIndex = ctx.doc().getNextStructParentIndex();
         PdfObjRef objRef = new PdfObjRef(annotation, linkElem, structParentIndex);
@@ -75,6 +89,12 @@ public class UnmarkedLinkFix implements IssueFix {
                         ? annotDict.getIndirectReference().getObjNumber()
                         : 0;
         logger.debug("Created Link tag for annotation obj. #{} (p. {})", annotObjNum, pageNum);
+    }
+
+    /** Whether the role is a grouping element that the schema does not let hold a Link directly. */
+    private static boolean isUnsuitableGrouping(String role) {
+        return schema.hasType(role, TagType.GROUPING)
+                && !schema.roles.get(role).getAllowedChildren().contains("Link");
     }
 
     private PdfAnnotation findMatchingAnnotation(PdfPage page, PdfDictionary targetDict) {
@@ -258,6 +278,12 @@ public class UnmarkedLinkFix implements IssueFix {
             return new IssueMsg(describe(ctx), Locus.atPage(pageNum));
         }
         return new IssueMsg(describe(ctx), Locus.none());
+    }
+
+    @Override
+    public IssueMsg describeRemainder(DocContext ctx) {
+        return new IssueMsg(
+                "No block-level parent found for Link tag", describeLocated(ctx).where());
     }
 
     @Override
