@@ -23,7 +23,7 @@ import net.boyechko.pdf.autoa11y.PdfTestBase;
 import net.boyechko.pdf.autoa11y.document.DocContext;
 import org.junit.jupiter.api.Test;
 
-class UnmarkedLinkFixTest extends PdfTestBase {
+class TagLinkFixTest extends PdfTestBase {
     @Test
     void createsLinkTagWithObjRef() throws Exception {
         try (PdfDocument pdfDoc = new PdfDocument(new PdfWriter(testOutputStream()))) {
@@ -40,7 +40,7 @@ class UnmarkedLinkFixTest extends PdfTestBase {
             // create annotation without having iTextPDF auto-tag it
             page.addAnnotation(-1, linkAnnot, false);
 
-            UnmarkedLinkFix fix = new UnmarkedLinkFix(linkAnnot.getPdfObject(), 1);
+            TagLinkFix fix = new TagLinkFix(linkAnnot.getPdfObject(), 1);
             fix.apply(new DocContext(pdfDoc));
 
             assertEquals(1, documentElem.getKids().size(), "Document should have one child (Link)");
@@ -78,8 +78,8 @@ class UnmarkedLinkFixTest extends PdfTestBase {
 
             DocContext ctx = new DocContext(pdfDoc);
 
-            new UnmarkedLinkFix(linkAnnot1.getPdfObject(), 1).apply(ctx);
-            new UnmarkedLinkFix(linkAnnot2.getPdfObject(), 2).apply(ctx);
+            new TagLinkFix(linkAnnot1.getPdfObject(), 1).apply(ctx);
+            new TagLinkFix(linkAnnot2.getPdfObject(), 2).apply(ctx);
 
             assertEquals(
                     2, documentElem.getKids().size(), "Document should have two Link children");
@@ -119,7 +119,7 @@ class UnmarkedLinkFixTest extends PdfTestBase {
             PdfStructElem documentElem = new PdfStructElem(pdfDoc, PdfName.Document);
             root.addKid(documentElem);
 
-            new UnmarkedLinkFix(linkAnnot.getPdfObject(), 1).apply(ctx);
+            new TagLinkFix(linkAnnot.getPdfObject(), 1).apply(ctx);
 
             assertTrue(
                     linkAnnot.getPdfObject().containsKey(PdfName.StructParent),
@@ -153,9 +153,9 @@ class UnmarkedLinkFixTest extends PdfTestBase {
 
             DocContext ctx = new DocContext(pdfDoc);
 
-            new UnmarkedLinkFix(linkAnnot1.getPdfObject(), 1).apply(ctx);
-            new UnmarkedLinkFix(linkAnnot2.getPdfObject(), 1).apply(ctx);
-            new UnmarkedLinkFix(linkAnnot3.getPdfObject(), 1).apply(ctx);
+            new TagLinkFix(linkAnnot1.getPdfObject(), 1).apply(ctx);
+            new TagLinkFix(linkAnnot2.getPdfObject(), 1).apply(ctx);
+            new TagLinkFix(linkAnnot3.getPdfObject(), 1).apply(ctx);
 
             assertEquals(3, documentElem.getKids().size(), "Document should have three Links");
 
@@ -181,7 +181,7 @@ class UnmarkedLinkFixTest extends PdfTestBase {
 
             DocContext ctx = new DocContext(pdfDoc);
 
-            UnmarkedLinkFix fix = new UnmarkedLinkFix(linkAnnot.getPdfObject(), 1);
+            TagLinkFix fix = new TagLinkFix(linkAnnot.getPdfObject(), 1);
             assertThrows(IllegalStateException.class, () -> fix.apply(ctx));
 
             assertFalse(linkAnnot.getPdfObject().containsKey(PdfName.StructParent));
@@ -204,7 +204,7 @@ class UnmarkedLinkFixTest extends PdfTestBase {
             PdfStructElem documentElem = new PdfStructElem(pdfDoc, PdfName.Document);
             root.addKid(documentElem);
 
-            UnmarkedLinkFix fix = new UnmarkedLinkFix(linkAnnot.getPdfObject(), 99);
+            TagLinkFix fix = new TagLinkFix(linkAnnot.getPdfObject(), 99);
             assertThrows(IndexOutOfBoundsException.class, () -> fix.apply(ctx));
         }
     }
@@ -241,7 +241,7 @@ class UnmarkedLinkFixTest extends PdfTestBase {
             page2.addAnnotation(-1, linkAnnot, false);
 
             DocContext ctx = new DocContext(pdfDoc);
-            new UnmarkedLinkFix(linkAnnot.getPdfObject(), 2).apply(ctx);
+            new TagLinkFix(linkAnnot.getPdfObject(), 2).apply(ctx);
 
             // The key assertion: verify link is NOT nested under para1 from page 1
             // The fix's page filtering in collectBounds() prevents cross-page matches
@@ -292,7 +292,7 @@ class UnmarkedLinkFixTest extends PdfTestBase {
                             .setAction(PdfAction.createURI("https://example.com"));
             page.addAnnotation(-1, linkAnnot, false);
 
-            UnmarkedLinkFix fix = new UnmarkedLinkFix(linkAnnot.getPdfObject(), 1);
+            TagLinkFix fix = new TagLinkFix(linkAnnot.getPdfObject(), 1);
             fix.apply(new DocContext(pdfDoc));
 
             assertTrue(fix.isPartial());
@@ -300,7 +300,7 @@ class UnmarkedLinkFixTest extends PdfTestBase {
     }
 
     /** Applies the fix to a link annotation over content held by an element of this role. */
-    private UnmarkedLinkFix fixLinkOverContentIn(PdfName role) throws Exception {
+    private TagLinkFix fixLinkOverContentIn(PdfName role) throws Exception {
         try (PdfDocument pdfDoc = new PdfDocument(new PdfWriter(testOutputStream()))) {
             pdfDoc.setTagged();
             PdfPage page = pdfDoc.addNewPage();
@@ -322,7 +322,7 @@ class UnmarkedLinkFixTest extends PdfTestBase {
                             .setAction(PdfAction.createURI("https://example.com"));
             page.addAnnotation(-1, linkAnnot, false);
 
-            UnmarkedLinkFix fix = new UnmarkedLinkFix(linkAnnot.getPdfObject(), 1);
+            TagLinkFix fix = new TagLinkFix(linkAnnot.getPdfObject(), 1);
             fix.apply(new DocContext(pdfDoc));
 
             PdfStructElem lastKid = (PdfStructElem) parent.getKids().getLast();

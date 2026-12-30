@@ -58,7 +58,7 @@ Each check runs as its own pipeline step, in the order defined by
 
 | Check | Description | Fix | Name |
 |---|---|---|---|
-| Unmarked Link | Detects Link annotations not tagged as structure elements | Creates Link tags; one placed directly under a grouping element stays in manual review | `UnmarkedLinkCheck` |
+| Unmarked Annotation | Detects links, sticky notes and other annotations not tagged as structure elements; form fields, popups and hidden annotations are left out | Creates `Link` tags, where one placed directly under a grouping element stays in manual review; tags others as `P > Annot` beside the nearest element on the page | `UnmarkedAnnotationCheck` |
 | Unexpected Widget | Detects non-functional Widget annotation remnants | Removes Widget annotations | `UnexpectedWidgetCheck` |
 | Empty Link Tag | Detects Link elements without link description | Moves adjacent text into Link, or moves the annotation into a text-only Link under it | `EmptyLinkTagCheck` |
 | Invalid Link URI | Detects Link elements whose `/A /URI` is not a plausible http(s) web address or `mailto:` address | Percent-encodes illegal characters (e.g. spaces) when that makes the URI valid; otherwise writes `LINK_URI` scribble for manual review | `InvalidLinkUriCheck` |

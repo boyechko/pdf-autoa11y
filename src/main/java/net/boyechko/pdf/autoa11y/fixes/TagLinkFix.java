@@ -33,15 +33,15 @@ import org.slf4j.LoggerFactory;
  * Creates a Link tag for an annotation, under the element whose content it overlaps best. A Link
  * that ends up directly under a grouping element not meant to hold one is left for manual review.
  */
-public class UnmarkedLinkFix implements IssueFix {
-    private static final Logger logger = LoggerFactory.getLogger(UnmarkedLinkFix.class);
+public class TagLinkFix implements IssueFix {
+    private static final Logger logger = LoggerFactory.getLogger(TagLinkFix.class);
     private static final TagSchema schema = TagSchema.loadDefault();
 
     private final PdfDictionary annotDict;
     private final int pageNum;
     private boolean isMisplaced;
 
-    public UnmarkedLinkFix(PdfDictionary annotDict, int pageNum) {
+    public TagLinkFix(PdfDictionary annotDict, int pageNum) {
         this.annotDict = annotDict;
         this.pageNum = pageNum;
     }

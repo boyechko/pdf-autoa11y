@@ -38,7 +38,7 @@ public enum IssueType {
     NEEDLESS_NESTING("unnecessary Part/Sect/Art/Div grouping elements"),
     MISTAGGED_ARTIFACT("tagged content that should be artifacts"),
     MISARTIFACTED_TEXT("artifact blocks containing text that should be tagged"),
-    UNMARKED_LINK("Link annotations not tagged"),
+    UNMARKED_ANNOTATION("annotations not tagged"),
     UNEXPECTED_WIDGET("non-functional Widget annotations"),
     ORPHANED_CONTENT("orphaned MCRs"),
     INCONSISTENT_PARENT_TREE("marked content missing from the page ParentTree"),

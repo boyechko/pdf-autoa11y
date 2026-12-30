@@ -51,7 +51,11 @@ class LoggingListenerTest {
     @Test
     void partialFixThatNamesItsRemainderReportsOnlyThat() {
         Issue issue =
-                new Issue(IssueType.UNMARKED_LINK, IssueSev.ERROR, Locus.none(), "original issue");
+                new Issue(
+                        IssueType.UNMARKED_ANNOTATION,
+                        IssueSev.ERROR,
+                        Locus.none(),
+                        "original issue");
         issue.markPartial(
                 new IssueMsg("what was repaired", Locus.none()),
                 new IssueMsg("what remains", Locus.none()));

@@ -89,7 +89,11 @@ Versioning](https://semver.org/).
   any headings or prose mistagged into them in reading order.
 
 ### Changed
-- `UnmarkedLinkCheck` keeps a link in manual review when its new `Link` tag
+- `UnmarkedLinkCheck` is renamed `UnmarkedAnnotationCheck` and now also tags
+  sticky notes and other markup annotations, each as an `Annot` in its own
+  `P` beside the nearest element on the page. Hidden annotations are skipped.
+  Update any `checks:`/`skip-checks:` lists or flags that name the old check.
+- `UnmarkedAnnotationCheck` keeps a link in manual review when its new `Link` tag
   lands directly under a grouping element such as `Document` or `Div`.
 - `SchemaValidationCheck` now reports a `Link` directly under `Div` or
   `Part`, as it already did under `Sect` and `Art`. Wrap such links in a `P`.

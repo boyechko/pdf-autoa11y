@@ -30,6 +30,13 @@ public final class Geometry {
         return width * height;
     }
 
+    /** Computes the shortest distance between two rectangles, or 0 if they touch or overlap. */
+    public static double distance(Rectangle a, Rectangle b) {
+        double dx = Math.max(a.getLeft(), b.getLeft()) - Math.min(a.getRight(), b.getRight());
+        double dy = Math.max(a.getBottom(), b.getBottom()) - Math.min(a.getTop(), b.getTop());
+        return Math.hypot(Math.max(0.0, dx), Math.max(0.0, dy));
+    }
+
     /** Gets the bounding rectangle of an annotation from /QuadPoints or /Rect. */
     public static Rectangle getAnnotationBounds(PdfDictionary annotDict) {
         Rectangle quadBounds = getQuadPointsBounds(annotDict);

@@ -34,7 +34,7 @@ public final class ProcessingDefaults {
                 DefaultLanguageCheck::new,
                 LanguageChangeCheck::new,
                 // annotations
-                UnmarkedLinkCheck::new,
+                UnmarkedAnnotationCheck::new,
                 UnexpectedWidgetCheck::new,
                 EmptyLinkTagCheck::new,
                 InvalidLinkUriCheck::new,
