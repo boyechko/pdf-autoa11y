@@ -39,7 +39,7 @@ roles:
 
   Div:
     types: [grouping]
-    allowed_children: [BlockQuote, Caption, Div, Figure, H1, H2, H3, H4, H5, H6, L, Link, Note, P, Sect, Table, TOC]
+    allowed_children: [BlockQuote, Caption, Div, Figure, H1, H2, H3, H4, H5, H6, L, Note, P, Sect, Table, TOC]
 
   Document:
     types: [grouping]
@@ -117,7 +117,7 @@ roles:
 
   Part:
     types: [grouping]
-    allowed_children: [Art, BlockQuote, Caption, Div, Figure, H1, H2, H3, H4, H5, H6, L, Link, Note, P, Sect, Table, TOC]
+    allowed_children: [Art, BlockQuote, Caption, Div, Figure, H1, H2, H3, H4, H5, H6, L, Note, P, Sect, Table, TOC]
 
   Quote:
     types: [inline]

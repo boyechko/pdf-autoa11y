@@ -89,6 +89,8 @@ Versioning](https://semver.org/).
   any headings or prose mistagged into them in reading order.
 
 ### Changed
+- `SchemaValidationCheck` now reports a `Link` directly under `Div` or
+  `Part`, as it already did under `Sect` and `Art`. Wrap such links in a `P`.
 - `MistaggedArtifactCheck` is split in two. `TaggedDecorationCheck` (still a
   default) artifacts space-only spacers and small graphics. The new optional
   `BoilerplateTextCheck` only marks text matching its patterns `!ARTIFACT` for
