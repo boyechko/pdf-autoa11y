@@ -18,35 +18,40 @@ public final class ProcessingDefaults {
 
     public static List<Supplier<Check>> defaultChecks() {
         return List.of(
-                // Document checks
                 ImageOnlyDocumentCheck::new,
                 StructureTreeExistsCheck::new,
                 MissingDocumentCheck::new,
-                UnmarkedLinkCheck::new,
-                UnexpectedWidgetCheck::new,
-                BadlyMappedLigatureCheck::new,
-                DefaultLanguageCheck::new,
                 TabOrderCheck::new,
                 TaggedPdfCheck::new,
                 PdfUaConformanceCheck::new,
-                // Structure tree checks
+                // low-level repairs
+                BadlyMappedLigatureCheck::new,
                 OrphanedContentCheck::new,
+                BadlyMarkedContentCheck::new,
+                FragmentedParagraphCheck::new,
+                FusedParagraphCheck::new,
+                // language
+                DefaultLanguageCheck::new,
+                LanguageChangeCheck::new,
+                // annotations
+                UnmarkedLinkCheck::new,
+                UnexpectedWidgetCheck::new,
+                EmptyLinkTagCheck::new,
+                InvalidLinkUriCheck::new,
+                BadlySplitLinkCheck::new,
+                // figures
                 TaggedDecorationCheck::new,
                 FigureWithTextCheck::new,
                 MissingAltTextCheck::new,
+                // tables
                 UnscopedTableHeaderCheck::new,
-                EmptyLinkTagCheck::new,
-                InvalidLinkUriCheck::new,
-                LanguageChangeCheck::new,
-                BadlySplitLinkCheck::new,
-                FragmentedParagraphCheck::new,
-                FusedParagraphCheck::new,
-                MistaggedListCheck::new,
-                IrregularTocCheck::new,
-                BadlyMarkedContentCheck::new,
+                // structrures
                 SkippedHeadingLevelCheck::new,
-                EmptyElementCheck::new,
+                IrregularTocCheck::new,
+                MistaggedListCheck::new,
                 AdjacentListsCheck::new,
+                // cleanup
+                EmptyElementCheck::new,
                 SchemaValidationCheck::new);
     }
 
